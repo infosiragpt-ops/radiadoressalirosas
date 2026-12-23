@@ -131,7 +131,7 @@ export function CatalogPage({ route, products, navigate, onAdd, legacyCategory =
     <main className="shop-catalog">
       <div className="shop-wrap">
         <div className="catalog-intro">
-          <h1>Catálogo de repuestos</h1>
+          <h1>Productos</h1>
           <form className="catalog-search" role="search" onSubmit={(event) => {
             event.preventDefault();
             focusResults();
@@ -185,19 +185,20 @@ export function CatalogPage({ route, products, navigate, onAdd, legacyCategory =
 }
 
 const tabs = [
-  { href: "/", label: "Catálogo", icon: "dashboard" },
+  { href: "/", label: "Inicio", icon: "home" },
+  { href: "/store/", label: "Productos", icon: "dashboard" },
   { href: "/cart/", label: "Carrito", icon: "cart" },
   { href: "/contacto/", label: "Contacto", icon: "quote" },
   { href: "/my-account/", label: "Mi cuenta", icon: "user" },
 ];
 
 export function MobileNavigation({ path, navigate, cartCount }) {
-  const inCatalog = path === "/" || path === "/store/" || path.startsWith("/producto/") || path.startsWith("/categoria-producto/");
+  const inCatalog = path === "/store/" || path.startsWith("/producto/") || path.startsWith("/categoria-producto/");
   return (
     <nav className="mobile-tabs" aria-label="Accesos de la aplicación">
       {tabs.map(({ href, label, icon }) => (
         <Link key={href} to={href} navigate={navigate}
-          aria-current={(href === "/" ? inCatalog : path === href) ? "page" : undefined}>
+          aria-current={(href === "/store/" ? inCatalog : path === href) ? "page" : undefined}>
           <Icon name={icon} size={22} />
           <span>{label}{href === "/cart/" && cartCount > 0 ? " (" + cartCount + ")" : ""}</span>
         </Link>
