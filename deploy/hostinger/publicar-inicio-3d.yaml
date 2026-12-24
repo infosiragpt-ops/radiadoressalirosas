@@ -13,7 +13,7 @@ services:
         test -s /site/assets/original/products/5719-1-freightliner.jpg
         test -s /site/data/catalog.json
         test -s /site/categorias/llantas.webp
-        wget -q -O /tmp/inicio-3d.tgz 'https://github.com/infosiragpt-ops/radiadoressalirosas/releases/download/inicio-3d-2026-12-24/inicio-3d-web.tgz'
+        wget -q -O /tmp/inicio-3d.tgz 'https://raw.githubusercontent.com/infosiragpt-ops/radiadoressalirosas/main/deploy/hostinger/paquetes/inicio-3d-web.tgz'
         echo '91416f5fbeb912530e16ed011a8dc7596be11478273d950b5629f2574fd1e875  /tmp/inicio-3d.tgz' | sha256sum -c -
         mkdir -p /tmp/inicio-3d
         tar -xzf /tmp/inicio-3d.tgz -C /tmp/inicio-3d
