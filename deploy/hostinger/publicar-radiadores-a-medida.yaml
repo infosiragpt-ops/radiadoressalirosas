@@ -1,0 +1,78 @@
+services:
+  publicar:
+    image: alpine:3.22
+    restart: "no"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        if echo 'b2f37b5a0c961db31085c8ccd1f0cdcf32627bf4923593b77ca10d99834c57a6  /site/index.html' | sha256sum -c - >/dev/null 2>&1; then
+          echo 'Los radiadores a medida ya están publicados.'
+          exit 0
+        fi
+        echo 'c9162fba5f36d8f0b32c9d1bac96b1b14d687c89b169e5bc29b783e820ac21bd  /site/index.html' | sha256sum -c -
+        test -s /site/assets/original/products/5719-1-freightliner.jpg
+        test -s /site/data/catalog.json
+        test -s /site/assets/base-D9-S2C4O.js
+        test -s /site/assets/visor-B6M1wE3P.js
+        test -s /site/assets/radiador-bhtb4763002-CDfsQKiR.glb
+        wget -q -O /tmp/paquete.tgz 'https://raw.githubusercontent.com/infosiragpt-ops/radiadoressalirosas/main/deploy/hostinger/paquetes/radiadores-a-medida-web.tgz'
+        echo '3be2e0e0c3b36d8d1bd90e06aeb64e2b61a5dcf2157593efc917d67220256934  /tmp/paquete.tgz' | sha256sum -c -
+        mkdir -p /tmp/paquete
+        tar -xzf /tmp/paquete.tgz -C /tmp/paquete
+        echo 'b2f37b5a0c961db31085c8ccd1f0cdcf32627bf4923593b77ca10d99834c57a6  /tmp/paquete/index.html' | sha256sum -c -
+        cp /site/index.html /respaldo/index-anterior.html
+        cp /site/productos/bhtb4763002/render.webp /respaldo/bhtb4763002-render-anterior.webp
+        cp /site/productos/bhtb4763002/render-tarjeta.webp /respaldo/bhtb4763002-render-tarjeta-anterior.webp
+        mv /tmp/paquete/index.html /tmp/nuevo-index.html
+        cp -R /tmp/paquete/. /site/
+        test -s /site/assets/index-DQiH19Un.js
+        test -s /site/assets/index-TyQ3UUOE.css
+        test -s /site/assets/portada-sR9icoCt.js
+        test -s /site/assets/radiador-21146403-DJKxo_Y-.glb
+        test -s /site/assets/radiador-3a058080003-fhcndb9L.glb
+        test -s /site/assets/radiador-81061016515-EHareOuq.glb
+        test -s /site/assets/radiador-bhtd5292-BNHWvSle.glb
+        test -s /site/productos/21146403/foto-mini.webp
+        test -s /site/productos/21146403/foto.webp
+        test -s /site/productos/21146403/medidas-mini.webp
+        test -s /site/productos/21146403/medidas.webp
+        test -s /site/productos/21146403/render-tarjeta.webp
+        test -s /site/productos/21146403/render.webp
+        test -s /site/productos/3a058080003/foto-mini.webp
+        test -s /site/productos/3a058080003/foto.webp
+        test -s /site/productos/3a058080003/medidas-mini.webp
+        test -s /site/productos/3a058080003/medidas.webp
+        test -s /site/productos/3a058080003/render-tarjeta.webp
+        test -s /site/productos/3a058080003/render.webp
+        test -s /site/productos/81061016515/foto-mini.webp
+        test -s /site/productos/81061016515/foto.webp
+        test -s /site/productos/81061016515/medidas-mini.webp
+        test -s /site/productos/81061016515/medidas.webp
+        test -s /site/productos/81061016515/render-tarjeta.webp
+        test -s /site/productos/81061016515/render.webp
+        test -s /site/productos/bhtb4763002/render-tarjeta.webp
+        test -s /site/productos/bhtb4763002/render.webp
+        test -s /site/productos/bhtd5292/foto-mini.webp
+        test -s /site/productos/bhtd5292/foto.webp
+        test -s /site/productos/bhtd5292/medidas-mini.webp
+        test -s /site/productos/bhtd5292/medidas.webp
+        test -s /site/productos/bhtd5292/render-tarjeta.webp
+        test -s /site/productos/bhtd5292/render.webp
+        cp /tmp/nuevo-index.html /site/.index-temporal
+        chmod 644 /site/.index-temporal
+        mv -f /site/.index-temporal /site/index.html
+        echo 'b2f37b5a0c961db31085c8ccd1f0cdcf32627bf4923593b77ca10d99834c57a6  /site/index.html' | sha256sum -c -
+        echo 'Radiadores a medida publicados.'
+    volumes:
+      - type: volume
+        source: web_actual
+        target: /site
+        volume:
+          nocopy: true
+          subpath: apps/web/dist/client
+      - respaldo:/respaldo
+volumes:
+  web_actual:
+    external: true
+    name: radiadores-clau_release
+  respaldo: {}
