@@ -210,6 +210,7 @@ export function ProductCard({ product, navigate, onAdd }) {
           alt={product.name}
           loading="lazy"
         />
+        {product.media?.model && <span className="product-card-3d" title="Con modelo 3D">3D</span>}
       </Link>
       <div className="product-card-copy">
         <Link

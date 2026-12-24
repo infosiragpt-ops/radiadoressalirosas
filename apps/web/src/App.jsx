@@ -460,6 +460,7 @@ function ProductGallery({ product }) {
         : []),
       ...media.photos.map((photo, index) => ({ id: `foto-${index}`, photo: true, ...photo })),
       { id: "estudio", label: "Vista de estudio", thumb: media.cover, src: media.render, alt: product.name },
+      ...(media.drawing ? [{ id: "medidas", label: "Medidas", ...media.drawing }] : []),
     ];
   }, [media, modelStatus, product.name]);
   const [selected, setSelected] = useState("3d");
@@ -553,6 +554,7 @@ function ProductPage({ product, products, navigate, onAdd }) {
           <div className="product-meta">
             <span>Marca: <strong>{product.brand}</strong></span>
             <span>Código: <strong>{product.sku}</strong></span>
+            {product.media?.measures && <span>Núcleo: <strong>{product.media.measures}</strong></span>}
           </div>
           <div className={`detail-price ${directSale ? "" : "is-quote"}`}>
             {directSale ? formatPrice(product) : "Precio a cotizar"}
