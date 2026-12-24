@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { HeroScene, ModelViewer } from "./Model3D.jsx";
-import { FEATURED_3D_SKU } from "./productMedia.js";
+import { FEATURED_3D_SKUS } from "./productMedia.js";
 import { productFamilies } from "./productFamilies.js";
 import { Icon, Link, ProductCard, SoundToggle, makeWhatsAppUrl } from "./shopUI.jsx";
 import { playHorn, soundSupported } from "./sonido/sonido.js";
@@ -105,10 +105,9 @@ function Families({ products, navigate }) {
 
 function Featured3D({ products, navigate }) {
   const [status, setStatus] = useState("loading");
-  const [sku, setSku] = useState(FEATURED_3D_SKU);
-  // The featured radiator first, then every other part that has a 3D model.
+  const [sku, setSku] = useState(FEATURED_3D_SKUS[0]);
   const models = useMemo(
-    () => products.filter((item) => item.media?.model).sort((a, b) => (b.sku === FEATURED_3D_SKU) - (a.sku === FEATURED_3D_SKU)),
+    () => FEATURED_3D_SKUS.map((featured) => products.find((item) => item.sku === featured && item.media?.model)).filter(Boolean),
     [products],
   );
   const product = models.find((item) => item.sku === sku) || models[0];
@@ -144,8 +143,8 @@ function Featured3D({ products, navigate }) {
         <p className="home-eyebrow">{interactive ? "Modelo 3D interactivo" : "Modelo 3D"}</p>
         <h2 id="home-showcase-title">{title}</h2>
         <p>
-          Gira el radiador para revisar tanques, tomas y soportes antes de cotizar. El modelo sigue las medidas y las
-          fotos de la pieza real.
+          Gira la pieza para revisar tanques, tomas y soportes antes de cotizar. Todo el catálogo tiene su modelo 3D,
+          hecho a partir de las medidas y las fotos de cada repuesto.
         </p>
         <dl className="home-specs">
           <div><dt>Marca</dt><dd>{product.brand}</dd></div>

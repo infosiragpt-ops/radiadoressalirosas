@@ -297,6 +297,7 @@
 .product-gallery.has-views > img { position: absolute; inset: 0; max-height: none; padding: 0; object-fit: contain; background: #fff; mix-blend-mode: normal; }
 .product-gallery.has-views > img.is-photo { background: #e9edf0; }
 .product-views { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.product-media-note { margin: 10px 0 0; color: var(--shop-muted); font-size: 13px; line-height: 1.45; }
 .product-view {
   position: relative;
   display: flex;
@@ -396,7 +397,8 @@
   .home-contact .home-actions { width: 100%; }
   .home-brands a { padding: 0 14px; font-size: 14px; }
   .product-gallery.has-views { height: clamp(300px, 86vw, 440px); padding: 0; }
-  .product-views { gap: 7px; margin: -8px 0 18px; }
+  .product-views { gap: 7px; margin: -8px 0 0; }
+  .product-media-note { margin: 8px 0 18px; font-size: 12px; }
   .product-view { font-size: 11px; }
 }
 

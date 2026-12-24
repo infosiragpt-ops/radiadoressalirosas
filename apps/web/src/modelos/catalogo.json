@@ -1,0 +1,17 @@
+{
+  "5720": {"sku": "BHTB9423", "familia": "radiador", "catalogo": "800 x 618 x 50", "nucleo_mm": [800.0, 618.0, 50.0]},
+  "5723": {"sku": "524937002", "familia": "radiador", "catalogo": "45 1/2″ x 2″ 3/16 x 38 1/2″", "nucleo_mm": [1155.7, 977.9, 55.562]},
+  "5724": {"sku": "BHTD0173", "familia": "intercooler", "catalogo": "36 7/8″ x 26 1/4″ x 2 1/4", "nucleo_mm": [936.625, 666.75, 57.15]},
+  "5725": {"sku": "BHTD3032", "familia": "intercooler", "catalogo": "27 1/2″ x 14″ x 2 3/8″", "nucleo_mm": [698.5, 355.6, 60.325]},
+  "5726": {"sku": "BHT1SA00111", "familia": "intercooler", "catalogo": "0.82 x 0.607 x 0.05", "nucleo_mm": [607.0, 820.0, 50.0]},
+  "5727": {"sku": "A0525301002", "familia": "intercooler", "catalogo": "881 x 62 x 820", "nucleo_mm": [881.0, 820.0, 62.0]},
+  "5728": {"sku": "MOD1E5864", "familia": "condensador", "catalogo": "31 3/4″ x 3/4″ x 20", "nucleo_mm": [806.45, 508.0, 19.05]},
+  "5729": {"sku": "524524524", "familia": "especial"},
+  "5730": {"sku": "43453", "familia": "especial"},
+  "5733": {"sku": "1693644C91", "familia": "radiador", "catalogo": "1.042 x 0.713 x 0.058", "nucleo_mm": [1042.0, 713.0, 58.0]},
+  "5734": {"sku": "2591560C91", "familia": "radiador", "catalogo": "40 1/4″ x 24 3/4″ x 2″ 3/16″", "nucleo_mm": [1022.35, 628.65, 55.562]},
+  "5735": {"sku": "2591552C91", "familia": "radiador", "catalogo": "40 1/4″ x 26 15/15″ x 2 3/16″", "nucleo_mm": [1022.35, 684.213, 55.562], "nota": "26 15/15″ se leyó como 26 15/16″"},
+  "5736": {"sku": "NAV12PA", "familia": "radiador", "catalogo": "20 1/2″ x 26″ x 2″", "nucleo_mm": [520.7, 660.4, 50.8]},
+  "5738": {"sku": "2508432C1 / 258723271", "familia": "intercooler", "catalogo": "41 1/4″ x 24 5/8″ x 2″", "nucleo_mm": [1047.75, 625.475, 50.8]},
+  "5739": {"sku": "1E6453", "familia": "intercooler", "catalogo": "39 5/8″ x 13 1/8″ x 4″", "nucleo_mm": [1006.475, 333.375, 101.6]}
+}

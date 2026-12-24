@@ -503,6 +503,9 @@ function ProductGallery({ product }) {
           </button>
         ))}
       </div>
+      <p className="product-media-note">
+        El modelo 3D es de referencia: compáralo con la foto del repuesto y confirma con nosotros antes de comprar.
+      </p>
     </div>
   );
 }
