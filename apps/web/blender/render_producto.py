@@ -13,6 +13,7 @@ Por cada producto deja en `public/productos/<código>/`:
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -89,8 +90,8 @@ def render_estudio(nombre, datos, muestras):
 
 
 def milimetros(valor):
-    """1028.7 -> '1028,7 mm'; 868.3625 -> '868,36 mm'."""
-    texto = f"{valor:.2f}".rstrip("0").rstrip(".")
+    """1028.7 -> '1028,7 mm'; 936.625 -> '936,63 mm', con el mismo redondeo que la ficha de la web."""
+    texto = f"{math.floor(round(valor, 3) * 100 + 0.5 + 1e-6) / 100:.2f}".rstrip("0").rstrip(".")
     return texto.replace(".", ",") + " mm"
 
 
