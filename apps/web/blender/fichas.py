@@ -102,7 +102,7 @@ I(5778, "A", 11, "perfil 0:22 .6:48 1:62; via 40,70,0 74,84,18 92,90,50 r33 abie
 
 # --- Kenworth -------------------------------------------------------------------------
 R(5781, "v", "P", "metal; perfil 0:52 1:52; boca .10 r34 l90 abierta arriba; vaso .56 l430 negro",
-  "metal; perfil 0:50 1:50; boca .76 r34 l70 abierta abajo", marco="cartelas", soportes=.60, paso=11)
+  "metal; perfil 0:50 1:50; boca .76 r34 l70 abierta abajo", marco="cartelas", soportes=.60, paso=11, acabado="grafito")
 R(5782, "h", "P", "boca .27 r30 l74 azul fuera; ojal .9; ojal .04", "boca .68 r32 l62 azul; ojal .95; ojal .04; sensor .3", sellos=.7)
 R(5783, "h", "A", "perfil 0:62 .3:54 1:42; boca .19 r31 l70 azul diagonal; ojal .99; ojal .8; ojal .01",
   "perfil 0:46 1:44; boca .80 r31 l58 azul; bloque .32 l60; ojal .99; ojal .01; ojal .68", sellos=.6)
@@ -173,7 +173,7 @@ I(5878, "A", 46, "perfil 0:46 .2:52 .5:112 .74:58 1:26; boca .5 o84 r37 l54 abie
   "perfil 0:44 .2:46 .54:112 .78:54 1:26; boca .54 o84 r37 l54 abierta; gancho 1.06 o12; gancho .2 o56")
 I(5879, "A", 7, "perfil 0:52 1:52; boca .62 r17 l58 abierta fuera", "perfil 0:22 1:22", pestana=True)
 C(5880, 17, acabado="negro", colector=30, tomas="tubo izq .45 fuera; tubo der .92 fuera", lengüetas="esquinas")
-P(5881, contorno="redondeado", largo=310, ancho=128, placas=30, paso=2.6, metal="acero",
+P(5881, contorno="redondeado", largo=310, ancho=128, placas=30, paso=2.6, metal="bronce",
   tomas="ne r25 negra l30; nw r25 negra l30; se r25 negra l30; sw r25 negra l30")
 P(5882, contorno="barco", largo=300, ancho=80, placas=8, paso=6.2, metal="cobre", abierto=True, hoyuelos=(13, 4),
   bridas="barco", tomas="e r9 agujero; w r9 agujero")
@@ -221,7 +221,7 @@ R(5934, "h", "A", "liso; perfil 0:42 .8:58 1:40; boca .85 r30 l46 negra",
 R(5935, "h", "A", "perfil 0:38 .5:62 .8:58 1:34; boca .76 r32 l54 azul; ojal 0",
   "perfil 0:40 1:42; boca .70 r32 l54 azul; aceite .56; aceite .26; ojal 1; ojal .02; ojal .16")
 I(5936, "A", 34, "perfil 0:52 .55:58 .8:66 1:34; via 44,72,0 82,86,14 104,93,54 r40 azul; gancho .1 o62; gancho .78 o70",
-  "perfil 0:34 .22:66 .5:60 1:52; via 44,28,0 82,16,14 104,10,54 r40 azul; gancho .92 o60; gancho .28 o70", placas="azul")
+  "perfil 0:34 .22:66 .5:60 1:52; via 44,28,0 82,16,14 104,10,54 r40 azul; gancho .92 o60; gancho .28 o70")
 I(5937, "P", 34, "perfil 0:22 .26:56 .5:86 .74:34 1:16; via 60,46,0 92,54,14 112,57,50 r41 abierta; pie 0 o16; poste 0 1.05",
   "perfil 0:26 .28:52 .5:86 .74:34 1:16; via 60,46,0 92,53,14 108,55,50 r41 abierta; pie 0 o16; poste 0 1.05")
 I(5938, "A", 40, "perfil 0:46 .16:62 .4:40 1:28; via 44,18,0 96,12,16 134,11,56 r43 abierta; gancho .5 o44; gancho .42 o44; gancho .58 o44",

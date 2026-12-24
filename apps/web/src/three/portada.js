@@ -39,11 +39,13 @@ import {
   disposeScene,
   loadModel,
   observeSize,
+  smoothMotion,
   studioEnvironment,
 } from "./base.js";
 import busUrl from "../modelos/bus-interprovincial.glb?url";
 import cabinaAvanzadaUrl from "../modelos/camion-cabina-avanzada.glb?url";
 import convencionalUrl from "../modelos/camion-convencional.glb?url";
+import convencionalMovilUrl from "../modelos/camion-convencional-movil.glb?url";
 import intercoolerUrl from "../modelos/intercooler.glb?url";
 import flujoCruzadoUrl from "../modelos/radiador-flujo-cruzado.glb?url";
 import radiadorUrl from "../modelos/radiador-bhtb4763002.glb?url";
@@ -375,7 +377,7 @@ function layoutFor(width, height) {
 
 export async function createHero(container, { signal, reducedMotion = false, onTraffic, onTruck } = {}) {
   const models = await Promise.all(
-    [convencionalUrl, cabinaAvanzadaUrl, busUrl, radiadorUrl, intercoolerUrl, flujoCruzadoUrl].map(loadModel),
+    [window.matchMedia(STACKED).matches ? convencionalMovilUrl : convencionalUrl, cabinaAvanzadaUrl, busUrl, radiadorUrl, intercoolerUrl, flujoCruzadoUrl].map(loadModel),
   );
   if (signal?.aborted) return null;
 
@@ -587,7 +589,11 @@ export async function createHero(container, { signal, reducedMotion = false, onT
     pointer.x = MathUtils.clamp(((event.clientX - box.left) / box.width) * 2 - 1, -1, 1);
     pointer.y = MathUtils.clamp(((event.clientY - box.top) / box.height) * 2 - 1, -1, 1);
   };
-  const stopLoop = reducedMotion ? () => {} : animationLoop(container, (time, delta) => draw(time, delta));
+  const adapt = smoothMotion(renderer);
+  const stopLoop = reducedMotion ? () => {} : animationLoop(container, (time, delta) => {
+    adapt(delta);
+    draw(time, delta);
+  });
   if (!reducedMotion) window.addEventListener("pointermove", onPointer, { passive: true });
   draw(lastTime, 0);
 

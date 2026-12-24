@@ -18,6 +18,7 @@ import {
   disposeScene,
   loadModel,
   observeSize,
+  smoothMotion,
   studioEnvironment,
 } from "./base.js";
 
@@ -124,7 +125,9 @@ export async function createViewer(container, url, { signal, reducedMotion = fal
   canvas.addEventListener("pointercancel", onUp);
   container.addEventListener("keydown", onKey);
 
+  const adapt = smoothMotion(renderer);
   const stopLoop = animationLoop(container, (time, delta) => {
+    adapt(delta);
     if (!view.drag) view.idle += delta;
     if (!reducedMotion && view.idle > IDLE_BEFORE_SPIN) view.yaw += delta * 0.4;
     render();

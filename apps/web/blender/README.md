@@ -7,7 +7,8 @@ comprime con Meshopt.
 | Modelo | Dónde se usa |
 | --- | --- |
 | `radiador-bhtb4763002` | Portada, bloque "Modelo 3D interactivo" del inicio y ficha del producto |
-| `radiador-21146403`, `radiador-81061016515`, `radiador-bhtd5292`, `radiador-3a058080003` | Ficha y tarjeta de cada producto, y selector del bloque 3D del inicio |
+| `radiador-21146403`, `radiador-81061016515`, `radiador-bhtd5292`, `radiador-3a058080003` | Ficha y tarjeta de cada producto, y bloque 3D del inicio |
+| Los otros 181 productos del catálogo (`../public/productos/<id>/modelo.glb`) | Ficha y tarjeta de cada producto |
 | `intercooler`, `radiador-flujo-cruzado` | Portada |
 | `camion-convencional`, `camion-cabina-avanzada`, `bus-interprovincial` | Portada (carretera) |
 
@@ -41,6 +42,31 @@ python render_producto.py                    # todos
 python render_producto.py radiador-bhtd5292  # uno solo
 ```
 
+## El catálogo completo
+
+Cada producto se arma desde su ficha en `fichas.py`, que describe la foto del repuesto en un lenguaje
+corto: hacia dónde corren los tubos, el perfil de cada tanque, sus tomas, tapones y soportes. Las
+medidas no se escriben ahí: `medidas.py` las lee del nombre del producto en `data/catalog.json`.
+
+```bash
+python catalogo3d.py                     # los 181: modelo, renders, plano y foto
+python catalogo3d.py 5733 5742           # solo esos
+python catalogo3d.py --parte 1/4 --hilos 1   # un cuarto, para repartirlo en varios procesos
+python catalogo3d.py --solo modelos      # sin volver a fotografiar
+```
+
+| Archivo | Qué hace |
+| --- | --- |
+| `fichas.py` | La descripción de cada producto |
+| `medidas.py` | Lee y convierte las cotas del catálogo; `CORRECCIONES` anota las que no pueden ser literales |
+| `nucleos.py` | Núcleos de aletas y tubos, tapas, orejas y colores |
+| `productos.py` | Radiadores e intercoolers |
+| `enfriadores.py` | Condensadores, enfriadores de placas, carcasas y piezas únicas |
+| `sdf.py` | Campos de distancia: con ellos se funden tanques, tomas y nervios en una sola pieza |
+
+Lo medido de cada núcleo queda en `../src/modelos/catalogo.json`, que es lo que lee la web. Un producto
+sin medidas publicadas no tiene plano acotado y su tamaño es estimado.
+
 ## Medidas
 
 Los radiadores de `CATALOGO` (en `radiadores.py`) se arman con `radiador_plastico`. El núcleo mide
@@ -55,6 +81,13 @@ como un objeto aparte llamado `nucleo`:
 Lo exacto es el núcleo. Tanques, tomas, tapones, racores y soportes siguen la foto de cada repuesto y
 sus cotas son estimadas; la cantidad de tubos también sale de contar los de la foto.
 
+## Vehículos
+
+`camion.py` modela el camión de la portada: la carrocería sale de un campo de distancias (`sdf.py`), y
+`vehiculos.py` hornea en los vértices la sombra que las piezas se hacen entre sí, así que la web no
+carga texturas. Los teléfonos reciben `camion-convencional-movil`, el mismo modelo con la mitad de los
+triángulos, que `construir.py` saca del grande. Los demás vehículos están en `vehiculos.py`.
+
 ## Convenciones
 
 - Unidades en metros. En Blender, X es el ancho, −Y el frente y Z la altura; el GLB queda con el
@@ -65,15 +98,11 @@ sus cotas son estimadas; la cantidad de tubos también sale de contar los de la 
 
 ## Añadir un producto con modelo 3D
 
-Para un radiador de núcleo de aluminio y tanques plásticos:
+1. Añade su ficha en `fichas.py` con el id del catálogo, mirando la foto (la cabecera del archivo
+   explica el lenguaje).
+2. `python catalogo3d.py <id>` y compara `render.webp` con `foto.webp`.
+3. `npm test` comprueba que el producto existe, que tiene sus imágenes y que el núcleo mide lo publicado.
 
-1. Añade su entrada a `CATALOGO` en `radiadores.py`: código, texto de medidas tal como figura en el
-   catálogo, medidas del núcleo en metros, sentido de los tubos (`vertical` o `cruzado`), cantidad de
-   tubos y las piezas de cada tanque (tomas, tapones, racores de aceite, ojales, bloques) según la foto.
-2. `python construir.py <nombre> --vista` y compara la vista previa con la foto.
-3. `python render_producto.py <nombre>` para sus imágenes.
-4. Declara el producto en `../src/productMedia.js` con `catalogRadiator`.
-
-Para otra clase de pieza, escribe su función en `radiadores.py`, regístrala en `MODELOS` y declara a
-mano el modelo, la imagen de estudio y las fotos en `productMedia.js`. Las fotos van en
-`../public/productos/<código>/`, con una miniatura de unos 360 px (`*-mini.webp`) por cada una.
+La web lo recoge sola a través de `catalogo.json`. Si el producto necesita un modelo propio, escribe su
+función en `radiadores.py`, regístrala en `MODELOS` y declara el modelo y las fotos en
+`../src/productMedia.js`, como BHTB4763002.

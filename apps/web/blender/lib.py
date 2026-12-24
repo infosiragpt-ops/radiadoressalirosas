@@ -428,6 +428,16 @@ def hornear_oclusion(objetos, muestras=24, alcance=0.9, suelo=None, piso=0.18, l
         remove([apoyo])
 
 
+def quitar_uv_sin_textura():
+    """Las coordenadas UV pesan en el GLB y solo sirven a las mallas con textura."""
+    for obj in [o for o in bpy.context.scene.objects if o.type == "MESH"]:
+        con_textura = any(n.type == "TEX_IMAGE" for r in obj.material_slots if r.material and r.material.use_nodes
+                          for n in r.material.node_tree.nodes)
+        if not con_textura:
+            for capa in list(obj.data.uv_layers):
+                obj.data.uv_layers.remove(capa)
+
+
 def export_glb(path):
     bpy.ops.export_scene.gltf(
         filepath=str(path),

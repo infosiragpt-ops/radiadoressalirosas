@@ -151,7 +151,7 @@ def poligono(puntos, ejes=(1, 2), radio=0.0):
 # --- Combinaciones --------------------------------------------------------------------
 
 def smin(a, b, k):
-    if k <= 0:
+    if np.isscalar(k) and k <= 0:
         return np.minimum(a, b)
     h = np.maximum(k - np.abs(a - b), 0) / k
     return np.minimum(a, b) - h * h * k * 0.25
