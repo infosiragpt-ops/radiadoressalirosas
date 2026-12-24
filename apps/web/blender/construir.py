@@ -33,7 +33,18 @@ def catalogo():
     return modelos
 
 
-def comprimir(destino, bits_posicion=14):
+MOVIL = {"camion-convencional": ("0.36", "0.0008")}  # proporción de triángulos y desvío máximo
+
+
+def aligerar(origen, destino, proporcion, desvio):
+    """Versión con menos triángulos, para teléfonos: misma silueta y mismos nombres."""
+    npx = shutil.which("npx")
+    subprocess.run([npx, "--yes", COMPRESOR, "simplify", str(origen), str(destino), "--ratio", proporcion, "--error", desvio],
+                   check=True, stdout=subprocess.DEVNULL)
+    comprimir(destino, 14, 8)
+
+
+def comprimir(destino, bits_posicion=14, bits_normal=10):
     """Meshopt deja cada GLB en la cuarta parte; el visor ya trae el descompresor.
 
     La compresión redondea las posiciones a una rejilla: con 14 bits el paso ronda
@@ -44,19 +55,23 @@ def comprimir(destino, bits_posicion=14):
         print("  sin npx: el modelo queda sin comprimir")
         return
     subprocess.run([npx, "--yes", COMPRESOR, "meshopt", str(destino), str(destino), "--level", "medium",
-                    "--quantize-position", str(bits_posicion)], check=True, stdout=subprocess.DEVNULL)
+                    "--quantize-position", str(bits_posicion), "--quantize-normal", str(bits_normal)], check=True, stdout=subprocess.DEVNULL)
 
 
-def medir_nucleo(nombre):
-    """Mide el núcleo recién construido y exige que coincida con el catálogo."""
-    spec = radiadores.CATALOGO[nombre]
+def medir(nombre, esperado):
+    """Mide el objeto `nucleo` de la escena y exige que coincida con las cotas del catálogo (mm)."""
     nucleo = bpy.data.objects["nucleo"]
     xs, ys, zs = zip(*(nucleo.matrix_world @ vertice.co for vertice in nucleo.data.vertices))
     medido = [round((max(eje) - min(eje)) * 1000, 3) for eje in (xs, zs, ys)]  # ancho, alto, espesor
-    esperado = [valor * 1000 for valor in spec["nucleo"]]
     desvio = max(abs(a - b) for a, b in zip(medido, esperado))
     if desvio > TOLERANCIA_MM:
         raise SystemExit(f"{nombre}: el núcleo mide {medido} mm y el catálogo pide {esperado} mm")
+    return medido
+
+
+def medir_nucleo(nombre):
+    spec = radiadores.CATALOGO[nombre]
+    medido = medir(nombre, [valor * 1000 for valor in spec["nucleo"]])
     return {"sku": spec["sku"], "catalogo": spec["catalogo"], "nucleo_mm": medido, "tubos": spec["tubos"]}
 
 
@@ -90,7 +105,9 @@ def main():
         destino = SALIDA / f"{nombre}.glb"
         lib.export_glb(destino)
         if not args.sin_comprimir:
-            comprimir(destino, 16 if nombre in radiadores.CATALOGO else 14)
+            comprimir(destino, *((16, 10) if nombre in radiadores.CATALOGO else (14, 8)))
+            if nombre in MOVIL:
+                aligerar(destino, SALIDA / f"{nombre}-movil.glb", *MOVIL[nombre])
         print(f"{nombre}: {triangulos} triángulos, {destino.stat().st_size / 1024:.0f} KiB")
         if args.vista:
             carpeta = Path(args.vistas)

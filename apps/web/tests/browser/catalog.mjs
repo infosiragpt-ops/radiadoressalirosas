@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
 
 const origin = process.env.CATALOG_URL || "http://127.0.0.1:8080";
 const screenshots = process.env.SCREENSHOTS_DIR || "output/browser";
+const catalog = JSON.parse(await readFile(new URL("../../../../data/catalog.json", import.meta.url), "utf8"));
 const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || "google-chrome" });
 
 try {
@@ -35,7 +36,18 @@ try {
   await page.setViewportSize(phone);
   await page.screenshot({ path: join(screenshots, "inicio.png") });
 
-  // El bloque 3D del inicio deja elegir entre los radiadores que tienen modelo.
+  // El sonido espera al visitante, se puede silenciar y recuerda lo que se eligió.
+  const sound = page.locator(".home-hero-sound button").first();
+  assert.equal(await sound.getAttribute("data-sound"), "waiting");
+  for (const [label, state] of [["Activar sonido", "on"], ["Silenciar", "off"]]) {
+    assert.equal(await sound.innerText(), label);
+    await sound.click();
+    await page.waitForFunction((wanted) => document.querySelector(".home-hero-sound button").dataset.sound === wanted, state);
+  }
+  await page.reload({ waitUntil: "domcontentloaded" });
+  assert.equal(await sound.getAttribute("data-sound"), "off");
+
+  // El bloque 3D del inicio deja elegir entre una pieza de cada tipo.
   const picker = page.locator(".home-showcase-picker button");
   assert.equal(await picker.count(), 5);
   await picker.nth(1).click();
@@ -72,9 +84,17 @@ try {
   await noOverflow(320);
   await page.setViewportSize(phone);
 
+  // Una pieza sin medidas publicadas: tiene modelo y vista de estudio, pero no plano.
+  const cooler = catalog.products.find((product) => product.sku === "A0021888001");
+  await page.goto(new URL("/producto/" + cooler.slug + "/", page.url()).href);
+  await button("Vista de estudio").click();
+  await page.waitForFunction(() => document.querySelector(".product-gallery > img")?.naturalWidth > 0);
+  assert.equal(await button("Medidas").count(), 0);
+
   await tabs.getByText("Productos").click();
   await count.waitFor();
   assert.equal(await count.innerText(), "186 productos");
+  assert.equal(await page.locator(".shop-grid .product-card-3d").count(), 24);
   assert.equal(await page.locator(".shop-grid article").count(), 24);
   assert.equal(await page.locator(".family-choice").count(), 3);
   await page.waitForFunction(() => document.fonts.status === "loaded" &&

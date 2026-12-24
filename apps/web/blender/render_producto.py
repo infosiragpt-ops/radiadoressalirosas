@@ -13,6 +13,7 @@ Por cada producto deja en `public/productos/<código>/`:
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -69,24 +70,28 @@ def sobre_blanco(capa):
     return Image.fromarray((numpy.clip(color, 0, 1) * 255 + 0.5).astype(numpy.uint8), "RGB")
 
 
-def render_estudio(nombre, datos, muestras):
-    radiadores.construir(nombre)
-    destino = carpeta(datos["sku"])
+def fotografiar(destino, direccion, muestras, lado=LADO, tarjeta=640, calidad=(88, 82), rapido=False):
+    """Fotografía de estudio de lo que haya en la escena: imagen grande y tarjeta."""
     temporal = destino / "render.png"
-    estudio.render(temporal, direction=datos["direccion"], size=(LADO, LADO), samples=muestras,
-                   margin=AIRE_FICHA, transparent=True)
+    estudio.render(temporal, direction=direccion, size=(lado, lado), samples=muestras,
+                   margin=AIRE_FICHA, transparent=True, rapido=rapido)
     capa = Image.open(temporal).convert("RGBA")
     temporal.unlink()
-    guardar(sobre_blanco(capa), destino / "render.webp", 88)
+    guardar(sobre_blanco(capa), destino / "render.webp", calidad[0])
     # La tarjeta del catálogo es pequeña: la misma toma, recortada para que la pieza la llene.
-    borde = round(LADO * (1 - AIRE_TARJETA / AIRE_FICHA) / 2)
-    recorte = capa.crop((borde, borde, LADO - borde, LADO - borde))
-    guardar(sobre_blanco(recorte).resize((640, 640), Image.LANCZOS), destino / "render-tarjeta.webp", 82)
+    borde = round(lado * (1 - AIRE_TARJETA / AIRE_FICHA) / 2)
+    recorte = capa.crop((borde, borde, lado - borde, lado - borde))
+    guardar(sobre_blanco(recorte).resize((tarjeta, tarjeta), Image.LANCZOS), destino / "render-tarjeta.webp", calidad[1])
+
+
+def render_estudio(nombre, datos, muestras):
+    radiadores.construir(nombre)
+    fotografiar(carpeta(datos["sku"]), datos["direccion"], muestras)
 
 
 def milimetros(valor):
-    """1028.7 -> '1028,7 mm'; 868.3625 -> '868,36 mm'."""
-    texto = f"{valor:.2f}".rstrip("0").rstrip(".")
+    """1028.7 -> '1028,7 mm'; 936.625 -> '936,63 mm', con el mismo redondeo que la ficha de la web."""
+    texto = f"{math.floor(round(valor, 3) * 100 + 0.5 + 1e-6) / 100:.2f}".rstrip("0").rstrip(".")
     return texto.replace(".", ",") + " mm"
 
 
@@ -111,18 +116,25 @@ def _rotulo(imagen, texto, centro, fuente, color, vertical=False):
 
 
 def plano_medidas(nombre, datos, muestras):
-    """Vista frontal sin perspectiva con el ancho y el alto del núcleo acotados."""
     spec = radiadores.CATALOGO[nombre]
     radiadores.construir(nombre)
-    destino = carpeta(datos["sku"])
+    acotar(carpeta(datos["sku"]), spec, muestras)
+
+
+def acotar(destino, spec, muestras, tomada=LADO, salida=LADO, mini=640, calidad=(86, 78), rapido=False):
+    """Vista frontal sin perspectiva con el ancho y el alto del núcleo acotados.
+
+    `spec` trae `sku`, `catalogo` (las cotas como las escribe el catálogo) y `nucleo` en metros.
+    `tomada` es el lado del render y `salida` el de la imagen final.
+    """
     temporal = destino / "medidas.png"
-    vista = estudio.render(temporal, direction=(0.0, -1.0, 0.0), size=(LADO, LADO), samples=muestras,
-                           margin=1.44, floor=False, ortho=True)
+    vista = estudio.render(temporal, direction=(0.0, -1.0, 0.0), size=(tomada, tomada), samples=muestras,
+                           margin=1.44, floor=False, ortho=True, rapido=rapido)
     k = SOBREMUESTREO
     imagen = Image.open(temporal).convert("RGBA").resize((LADO * k, LADO * k), Image.LANCZOS)
     temporal.unlink()
     lienzo = ImageDraw.Draw(imagen)
-    escala = vista["pixeles_por_metro"] * k
+    escala = vista["pixeles_por_metro"] * k * LADO / tomada
     cx, cz = vista["centro"]
 
     def a_pixel(x, z):
@@ -160,35 +172,40 @@ def plano_medidas(nombre, datos, muestras):
     lienzo = ImageDraw.Draw(imagen)
     margen = 56 * k
     lienzo.text((margen, margen), "MEDIDAS DEL NÚCLEO", font=media, fill=TINTA)
-    lienzo.text((margen, margen + 56 * k), f"Código {spec['sku']}  ·  catálogo: {spec['catalogo']}",
-                font=chica, fill=TENUE)
+    cabecera = f"Código {spec['sku']}  ·  catálogo: {spec['catalogo']}"
+    while chica.getlength(cabecera) > (LADO - 112) * k:
+        chica = chica.font_variant(size=chica.size - k)
+    lienzo.text((margen, margen + 56 * k), cabecera, font=chica, fill=TENUE)
     pie = f"Espesor del núcleo: {milimetros(espesor * 1000)}"
     caja = media.getbbox(pie)
     lienzo.text((LADO * k - margen - (caja[2] - caja[0]), LADO * k - margen - (caja[3] - caja[1]) - caja[1]),
                 pie, font=media, fill=TINTA)
 
     final = imagen.convert("RGB").resize((LADO, LADO), Image.LANCZOS)
-    guardar(final, destino / "medidas.webp", 86)
-    guardar(final.resize((640, 640), Image.LANCZOS), destino / "medidas-mini.webp", 78)
+    guardar(final.resize((salida, salida), Image.LANCZOS), destino / "medidas.webp", calidad[0])
+    guardar(final.resize((mini, mini), Image.LANCZOS), destino / "medidas-mini.webp", calidad[1])
 
 
 def foto_catalogo(datos):
-    """Copia optimizada de la foto del repuesto que ya publica el catálogo."""
     productos = json.loads(CATALOGO_JSON.read_text())["products"]
     producto = next((p for p in productos if p["sku"].upper() == datos["sku"].upper()), None)
     if not producto:
         return
+    copiar_foto(producto, carpeta(datos["sku"]))
+
+
+def copiar_foto(producto, destino, lado=1200, mini=360, calidad=(80, 76)):
+    """Copia optimizada de la foto del repuesto que ya publica el catálogo."""
     origen = WEB / "public" / producto["image"]["localPath"].lstrip("/")
     if not origen.exists():
         print(f"sin foto de catálogo: {origen}")
         return
-    destino = carpeta(datos["sku"])
     foto = Image.open(origen).convert("RGB")
     grande = foto.copy()
-    grande.thumbnail((1200, 1200), Image.LANCZOS)
-    guardar(grande, destino / "foto.webp", 80)
-    foto.thumbnail((360, 360), Image.LANCZOS)
-    guardar(foto, destino / "foto-mini.webp", 76)
+    grande.thumbnail((lado, lado), Image.LANCZOS)
+    guardar(grande, destino / "foto.webp", calidad[0])
+    foto.thumbnail((mini, mini), Image.LANCZOS)
+    guardar(foto, destino / "foto-mini.webp", calidad[1])
 
 
 def main():

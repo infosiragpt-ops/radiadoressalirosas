@@ -4,6 +4,7 @@ import test from "node:test";
 
 const web = new URL("../", import.meta.url);
 const medidas = JSON.parse(readFileSync(new URL("src/modelos/medidas.json", web), "utf8"));
+const catalogo = JSON.parse(readFileSync(new URL("src/modelos/catalogo.json", web), "utf8"));
 const catalog = JSON.parse(readFileSync(new URL("../../data/catalog.json", web), "utf8"));
 const TOLERANCE_MM = 0.05;
 
@@ -66,21 +67,49 @@ function nodeSize(gltf, name) {
   return high.map((value, axis) => (value - low[axis]) * 1000);
 }
 
-for (const [name, { sku, catalogo, nucleo_mm: expected }] of Object.entries(medidas)) {
+function checkCore(file, expected) {
+  // glTF: X is the width, Y the height and Z the depth.
+  const [width, height, depth] = nodeSize(readGltf(file), "nucleo");
+  for (const [label, measured, wanted] of [["ancho", width, expected[0]], ["alto", height, expected[1]], ["espesor", depth, expected[2]]]) {
+    assert.ok(Math.abs(measured - wanted) <= TOLERANCE_MM, `${label}: ${measured.toFixed(3)} mm, se esperaban ${wanted} mm`);
+  }
+}
+
+const IMAGES = ["render.webp", "render-tarjeta.webp", "foto.webp", "foto-mini.webp"];
+const DRAWINGS = ["medidas.webp", "medidas-mini.webp"];
+
+function checkImages(folder, files) {
+  for (const file of files) assert.ok(existsSync(new URL(`${folder}/${file}`, web)), `${folder}: falta ${file}`);
+}
+
+for (const [name, { sku, catalogo: text, nucleo_mm: expected }] of Object.entries(medidas)) {
   test(`${name}: el núcleo del modelo mide lo que dice el catálogo`, () => {
-    // glTF: X is the width, Y the height and Z the depth.
-    const [width, height, depth] = nodeSize(readGltf(new URL(`src/modelos/${name}.glb`, web)), "nucleo");
-    for (const [label, measured, wanted] of [["ancho", width, expected[0]], ["alto", height, expected[1]], ["espesor", depth, expected[2]]]) {
-      assert.ok(Math.abs(measured - wanted) <= TOLERANCE_MM, `${label}: ${measured.toFixed(3)} mm, se esperaban ${wanted} mm`);
-    }
+    checkCore(new URL(`src/modelos/${name}.glb`, web), expected);
   });
 
   test(`${name}: corresponde a un producto del catálogo y tiene sus imágenes`, () => {
     const product = catalog.products.find((item) => item.sku === sku);
     assert.ok(product, `producto ${sku}`);
-    assert.ok(product.name.includes(catalogo), `"${product.name}" no contiene las medidas "${catalogo}"`);
-    for (const file of ["render.webp", "render-tarjeta.webp", "medidas.webp", "medidas-mini.webp", "foto.webp", "foto-mini.webp"]) {
-      assert.ok(existsSync(new URL(`public/productos/${sku.toLowerCase()}/${file}`, web)), `${sku}: falta ${file}`);
-    }
+    assert.ok(product.name.includes(text), `"${product.name}" no contiene las medidas "${text}"`);
+    checkImages(`public/productos/${sku.toLowerCase()}`, [...IMAGES, ...DRAWINGS]);
   });
 }
+
+test("todos los productos del catálogo tienen modelo 3D", () => {
+  const own = new Set(["BHTB4763002", ...Object.values(medidas).map(({ sku }) => sku)]);
+  const missing = catalog.products.filter(({ id, sku }) => !own.has(sku) && catalogo[id]?.sku !== sku);
+  assert.deepEqual(missing.map(({ id, sku }) => `${id} ${sku}`), []);
+  assert.equal(own.size + Object.keys(catalogo).length, catalog.products.length);
+});
+
+test("cada modelo del catálogo tiene sus imágenes y su núcleo mide lo publicado", () => {
+  const normalize = (text) => text.replace(/[”“"]/g, "″").replace(/\s+/g, " ");
+  for (const [id, { catalogo: text, nucleo_mm: expected }] of Object.entries(catalogo)) {
+    const folder = `public/productos/${id}`;
+    checkImages(folder, ["modelo.glb", ...IMAGES, ...(expected ? DRAWINGS : [])]);
+    if (!expected) continue;
+    const { name } = catalog.products.find((item) => String(item.id) === id);
+    assert.ok(normalize(name).includes(text), `"${name}" no contiene las medidas "${text}"`);
+    checkCore(new URL(`${folder}/modelo.glb`, web), expected);
+  }
+});

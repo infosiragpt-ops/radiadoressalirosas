@@ -1,6 +1,7 @@
 import {
   AdditiveBlending,
   BoxGeometry,
+  Box3,
   Color,
   CylinderGeometry,
   DirectionalLight,
@@ -14,16 +15,19 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   OrthographicCamera,
+  PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
   PMREMGenerator,
   Quaternion,
+  Raycaster,
   RepeatWrapping,
   Scene,
   ShaderMaterial,
   SphereGeometry,
   Sprite,
   SpriteMaterial,
+  Vector2,
   Vector3,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -35,11 +39,13 @@ import {
   disposeScene,
   loadModel,
   observeSize,
+  smoothMotion,
   studioEnvironment,
 } from "./base.js";
 import busUrl from "../modelos/bus-interprovincial.glb?url";
 import cabinaAvanzadaUrl from "../modelos/camion-cabina-avanzada.glb?url";
 import convencionalUrl from "../modelos/camion-convencional.glb?url";
+import convencionalMovilUrl from "../modelos/camion-convencional-movil.glb?url";
 import intercoolerUrl from "../modelos/intercooler.glb?url";
 import flujoCruzadoUrl from "../modelos/radiador-flujo-cruzado.glb?url";
 import radiadorUrl from "../modelos/radiador-bhtb4763002.glb?url";
@@ -253,6 +259,7 @@ function prepareVehicle(model, glow, shadowTexture, length) {
     if (node.name.startsWith("luz_")) lamps.push(node);
     // Mirror-like glass would turn the windscreens into flat sky-blue panels.
     if (node.material?.name === "vidrio") node.material.envMapIntensity = 0.55;
+    if (node.material?.name === "luna") node.material.envMapIntensity = 0.7;
   });
   for (const lamp of lamps) {
     const head = lamp.name.startsWith("luz_faro");
@@ -278,7 +285,33 @@ function prepareVehicle(model, glow, shadowTexture, length) {
   const body = new Group();
   body.add(model);
   vehicle.add(shadow, body);
-  return { vehicle, body, wheels };
+  const headlights = lamps.filter((lamp) => lamp.name.startsWith("luz_faro")).map((lamp) => lamp.children[0]);
+  return { vehicle, body, wheels, headlights };
+}
+
+/** The lead truck never leaves its spot, so its sun shadow is drawn once and kept. */
+function castSunShadow(renderer, sun, vehicle, length, tarmac) {
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+  vehicle.traverse((node) => {
+    if (!node.isMesh || node.material.transparent) return;
+    node.castShadow = true;
+    node.receiveShadow = true;
+  });
+  tarmac.receiveShadow = true;
+  sun.castShadow = true;
+  const direction = sun.position.clone();
+  sun.target.position.set(0, 1.6, -length / 2);
+  sun.position.copy(sun.target.position).addScaledVector(direction.normalize(), 24);
+  const size = renderer.capabilities.maxTextureSize >= 4096 && !window.matchMedia(STACKED).matches ? 4096 : 2048;
+  sun.shadow.mapSize.set(size, size);
+  sun.shadow.radius = 2.2;
+  sun.shadow.bias = -0.0006;
+  sun.shadow.normalBias = 0.018;
+  Object.assign(sun.shadow.camera, { left: -9.5, right: 9.5, top: 8, bottom: -8, near: 6, far: 44 });
+  sun.shadow.camera.updateProjectionMatrix();
 }
 
 const overlayShader = {
@@ -323,27 +356,28 @@ function layoutFor(width, height) {
   }
   const copyRight = Math.max(COPY.margin, (width - COPY.max) / 2) + COPY.width;
   const free = width - copyRight;
-  const main = Math.min(0.58, (0.46 * free) / (0.86 * height));
-  const scale = main / 0.58;
+  const main = Math.min(0.4, (0.36 * free) / (0.86 * height));
+  const scale = main / 0.4;
   const spot = (along) => ((copyRight + along * free) / width) * 2 - 1;
   return {
     tall: 0,
     edge: copyRight / width,
-    fov: MathUtils.clamp(MathUtils.radToDeg(2 * Math.atan((0.359 * height) / free)), 22, 44),
+    fov: MathUtils.clamp(MathUtils.radToDeg(2 * Math.atan((0.345 * height) / free)), 22, 44),
     camera: [8.4, 2.6, 10.5],
     target: [-0.6, 1.75, -6.5],
-    shift: -copyRight / width / 2 - 0.04,
+    shift: -copyRight / width / 2 + 0.035,
     radiators: [
-      { x: spot(0.215), y: 0.02, size: main },
-      { x: spot(0.445), y: -0.68, size: 0.205 * scale },
-      { x: spot(0.77), y: -0.62, size: 0.24 * scale },
+      // Under the trailer and beside the bumper: the truck's face stays clear.
+      { x: spot(0.84), y: -0.5, size: main },
+      { x: spot(0.14), y: -0.745, size: 0.18 * scale },
+      { x: spot(0.5), y: -0.7, size: 0.21 * scale },
     ],
   };
 }
 
-export async function createHero(container, { signal, reducedMotion = false } = {}) {
+export async function createHero(container, { signal, reducedMotion = false, onTraffic, onTruck } = {}) {
   const models = await Promise.all(
-    [convencionalUrl, cabinaAvanzadaUrl, busUrl, radiadorUrl, intercoolerUrl, flujoCruzadoUrl].map(loadModel),
+    [window.matchMedia(STACKED).matches ? convencionalMovilUrl : convencionalUrl, cabinaAvanzadaUrl, busUrl, radiadorUrl, intercoolerUrl, flujoCruzadoUrl].map(loadModel),
   );
   if (signal?.aborted) return null;
 
@@ -402,6 +436,8 @@ export async function createHero(container, { signal, reducedMotion = false } = 
     { ...prepareVehicle(models[2], glow, shadowTexture, 14), lane: -3.7, start: -64, drift: 3.6, phase: 3.1 },
   ];
   for (const { vehicle } of convoy) scene.add(vehicle);
+  scene.add(sun.target);
+  castSunShadow(renderer, sun, convoy[0].body, 16.4, tarmac);
 
   const camera = new PerspectiveCamera(30, 1, 0.5, 700);
 
@@ -435,6 +471,10 @@ export async function createHero(container, { signal, reducedMotion = false } = 
     return { ...item, pivot };
   });
 
+  const lead = convoy[0];
+  const leadBounds = new Box3().setFromObject(lead.body);
+  const bus = convoy[2];
+  let flashing = 0; // seconds left of headlight flash after the horn
   let layout = layoutFor(1, 1);
   let lastTime = reducedMotion ? 7.5 : 0;
   const pointer = { x: 0, y: 0, easedX: 0, easedY: 0 };
@@ -479,6 +519,21 @@ export async function createHero(container, { signal, reducedMotion = false } = 
       const turn = (SPEED + item.drift) * delta / 0.52;
       for (const wheel of item.wheels) wheel.rotation.x += turn;
     }
+    if (delta) {
+      // The bus is loudest when its middle is level with the camera, and fades on both sides.
+      const gap = bus.vehicle.position.z - 7 - layout.camera[2];
+      onTraffic?.({
+        near: Math.max(0, 1 - Math.abs(gap) / 46) ** 2,
+        pan: MathUtils.clamp(0.15 - gap / 60, -0.7, 0.7),
+        speed: MathUtils.clamp(-gap / 12, -1, 1),
+      });
+    }
+    flashing = Math.max(0, flashing - delta);
+    const beam = flashing > 0 && Math.sin(flashing * 21) > -0.2;
+    for (const light of lead.headlights) {
+      light.scale.setScalar(beam ? 2.7 : 1.05);
+      light.material.opacity = beam ? 1 : 0.6;
+    }
 
     pointer.easedX += (pointer.x - pointer.easedX) * 0.05;
     pointer.easedY += (pointer.y - pointer.easedY) * 0.05;
@@ -508,18 +563,49 @@ export async function createHero(container, { signal, reducedMotion = false } = 
     renderer.render(showcase, showcaseCamera);
   }
 
+  const ray = new Raycaster();
+  const aim = new Vector2();
+  // The headline sits over the canvas, so the whole section listens for clicks on the truck.
+  const stage = container.closest("section") || container;
+  const overTruck = (event) => {
+    if (event.target.closest?.("a, button, input, form, h1, p")) return false;
+    const box = renderer.domElement.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) return false;
+    aim.set(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2);
+    ray.setFromCamera(aim, camera);
+    return ray.ray.intersectsBox(leadBounds);
+  };
+  const onClick = (event) => {
+    if (overTruck(event)) onTruck?.();
+  };
+  const onHover = (event) => {
+    stage.style.cursor = overTruck(event) ? "pointer" : "";
+  };
+  stage.addEventListener("click", onClick);
+  stage.addEventListener("pointermove", onHover, { passive: true });
+
   const onPointer = (event) => {
     const box = container.getBoundingClientRect();
     pointer.x = MathUtils.clamp(((event.clientX - box.left) / box.width) * 2 - 1, -1, 1);
     pointer.y = MathUtils.clamp(((event.clientY - box.top) / box.height) * 2 - 1, -1, 1);
   };
-  const stopLoop = reducedMotion ? () => {} : animationLoop(container, (time, delta) => draw(time, delta));
+  const adapt = smoothMotion(renderer);
+  const stopLoop = reducedMotion ? () => {} : animationLoop(container, (time, delta) => {
+    adapt(delta);
+    draw(time, delta);
+  });
   if (!reducedMotion) window.addEventListener("pointermove", onPointer, { passive: true });
   draw(lastTime, 0);
 
   return {
     canvas: renderer.domElement,
+    flash() {
+      if (!reducedMotion) flashing = 0.9;
+    },
     dispose() {
+      stage.removeEventListener("click", onClick);
+      stage.removeEventListener("pointermove", onHover);
+      stage.style.cursor = "";
       stopLoop();
       stopObserving();
       window.removeEventListener("pointermove", onPointer);

@@ -2,7 +2,8 @@ import { CatalogPage, MobileNavigation } from "./Catalog.jsx";
 import { HomePage } from "./Home.jsx";
 import { ModelViewer } from "./Model3D.jsx";
 import { withMedia } from "./productMedia.js";
-import { Icon, Link, SmartImage, ProductCard, makeWhatsAppUrl, whatsappLink, PHONE } from "./shopUI.jsx";
+import { Icon, Link, SmartImage, SoundToggle, ProductCard, makeWhatsAppUrl, whatsappLink, PHONE } from "./shopUI.jsx";
+import { playAdded } from "./sonido/sonido.js";
 import { productFamilies, familyById, matchesSearch } from "./productFamilies.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -286,6 +287,7 @@ function Header({ products, cartCount, navigate, catalog, path }) {
         </nav>
 
         <div className="header-actions">
+          <SoundToggle className="header-icon-link sound-toggle" />
           <Link
             to="/cart/"
             navigate={navigate}
@@ -501,6 +503,9 @@ function ProductGallery({ product }) {
           </button>
         ))}
       </div>
+      <p className="product-media-note">
+        El modelo 3D es de referencia: compáralo con la foto del repuesto y confirma con nosotros antes de comprar.
+      </p>
     </div>
   );
 }
@@ -2129,6 +2134,7 @@ export function App() {
       }
       return [...items, { product, quantity }];
     });
+    playAdded();
     setToast(`${product.name} se agregó al carrito`);
   };
 

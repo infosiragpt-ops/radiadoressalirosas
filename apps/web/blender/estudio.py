@@ -47,12 +47,13 @@ def _encuadrar(camera, piezas, center, margin):
 
 
 def render(path, direction=(-0.55, -1.0, 0.32), size=(1200, 1200), samples=96, lens=85,
-           margin=1.16, floor=True, background=(1.0, 1.0, 1.0), transparent=False, ortho=False):
+           margin=1.16, floor=True, background=(1.0, 1.0, 1.0), transparent=False, ortho=False, rapido=False):
     """Fotografía de estudio del contenido de la escena sobre un fondo liso.
 
     `margin` es el aire alrededor de la pieza: con 1 toca los bordes del cuadro.
     Con `ortho` la cámara no tiene perspectiva y devuelve cómo pasar de metros a
     píxeles, para poder acotar la imagen (pensado para una vista frontal cuadrada).
+    `rapido` deja de muestrear antes las zonas que ya están limpias (para tandas largas).
     """
     scene = bpy.context.scene
     bpy.context.view_layer.update()
@@ -118,6 +119,10 @@ def render(path, direction=(-0.55, -1.0, 0.32), size=(1200, 1200), samples=96, l
     scene.cycles.samples = samples
     scene.cycles.use_denoising = True
     scene.cycles.max_bounces = 6
+    if rapido:
+        scene.cycles.max_bounces = 4
+        scene.cycles.adaptive_threshold = 0.06
+        scene.cycles.adaptive_min_samples = 6
     scene.render.film_transparent = True
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGBA"

@@ -66,6 +66,24 @@ export function observeSize(container, renderer, onResize) {
   return () => observer.disconnect();
 }
 
+/** Call it once per frame: while the device cannot keep 30 fps, the picture gets less dense. */
+export function smoothMotion(renderer) {
+  const SAMPLE = 45;
+  let frames = -20; // the first ones compile shaders and upload geometry
+  let seconds = 0;
+  return (delta) => {
+    if (!delta) return;
+    frames += 1;
+    if (frames <= 0) return;
+    seconds += delta;
+    if (frames < SAMPLE) return;
+    const ratio = renderer.getPixelRatio();
+    if (seconds / frames > 1 / 30 && ratio > 1) renderer.setPixelRatio(Math.max(1, ratio * 0.75));
+    frames = 0;
+    seconds = 0;
+  };
+}
+
 /** Runs `frame(seconds, delta)` only while the container is on screen and the tab is visible. */
 export function animationLoop(container, frame) {
   let request = 0;

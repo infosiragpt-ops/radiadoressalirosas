@@ -8,15 +8,13 @@ vacíos `luz_faro_*` y `luz_piloto_*` marcan dónde van los destellos.
 """
 
 import math
-import os
 
+import bpy
+
+import camion
 import lib
 
-FUENTE = next((ruta for ruta in (
-    "/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf",
-    "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
-) if os.path.exists(ruta)), None)
-
+FUENTE = lib.FUENTE
 RADIO = 0.52
 
 
@@ -188,79 +186,6 @@ def furgon(mats, inicio, largo, color, franja, ejes, rotulo=None, color_rotulo="
 
 # --- Tractocamión convencional ------------------------------------------------
 
-def camion_convencional(mats):
-    pintura = mats["naranja"]
-    piezas, marcas = [], []
-    for lado in (-1, 1):
-        piezas.append(lib.box(f"larguero_{lado}", (0.10, 7.4, 0.26), (lado * 0.43, 4.45, 0.93), mats["chasis"]))
-    piezas.append(lib.box("parachoques", (2.46, 0.36, 0.34), (0, 0.18, 0.62), mats["cromo"], bevel=0.06, segments=3))
-    piezas.append(lib.box("faldon", (2.30, 0.30, 0.18), (0, 0.22, 0.39), mats["plastico"], bevel=0.03))
-
-    capo = [
-        (0.30, lib.rounded_section(0.72, 0.74, 1.60, top=0.22, bottom=0.05)),
-        (0.72, lib.rounded_section(0.86, 0.74, 1.74, top=0.26, bottom=0.05)),
-        (1.50, lib.rounded_section(0.98, 0.80, 1.90, top=0.24, bottom=0.05)),
-        (2.38, lib.rounded_section(1.07, 0.85, 2.03, top=0.18, bottom=0.05)),
-    ]
-    piezas.append(lib.loft("capo", capo, pintura, sharp=42))
-    piezas.append(lib.box("parrilla_marco", (1.04, 0.06, 0.70), (0, 0.285, 1.15), mats["cromo"], bevel=0.02))
-    piezas.append(lib.box("parrilla_fondo", (0.92, 0.03, 0.58), (0, 0.256, 1.15), mats["sombra"]))
-    for indice in range(6):
-        piezas.append(lib.box(f"parrilla_barra_{indice}", (0.92, 0.024, 0.026), (0, 0.246, 0.905 + indice * 0.098),
-                              mats["cromo"]))
-
-    for lado in (-1, 1):
-        x0, x1 = sorted((lado * 0.78, lado * 1.235))
-        piezas.append(guardabarros(f"guardabarros_{lado}", x0, x1, 1.30, pintura))
-        piezas.append(lib.box(f"aleta_{lado}", (0.455, 0.44, 0.60), (lado * 1.0075, 0.56, 1.0), pintura, bevel=0.09,
-                              segments=3))
-        piezas.append(lib.box(f"estribo_{lado}", (0.14, 1.90, 0.52), (lado * 1.12, 3.0, 0.70), pintura, bevel=0.04))
-        for indice, z in enumerate((0.62, 0.84)):
-            piezas.append(lib.box(f"peldano_{lado}_{indice}", (0.03, 0.62, 0.05), (lado * 1.19, 2.9, z),
-                                  mats["aluminio"]))
-        piezas.append(lib.cylinder(f"tanque_{lado}", 0.31, 1.42, (lado * 0.93, 4.72, 0.72), (0, 1, 0), mats["cromo"],
-                                   segments=22, chamfer=0.04))
-        for y in (4.3, 5.14):
-            piezas.append(lib.tube(f"cincho_{lado}_{y}", 0.318, 0.30, 0.06, (lado * 0.93, y, 0.72), (0, 1, 0),
-                                   mats["plastico"], segments=22))
-        piezas.append(lib.cylinder(f"escape_{lado}", 0.066, 2.75, (lado * 1.03, 5.44, 2.55), (0, 0, 1), mats["cromo"],
-                                   segments=14))
-        piezas.append(lib.box(f"deflector_{lado}", (0.05, 0.46, 2.5), (lado * 1.2, 5.46, 2.45), pintura, bevel=0.02))
-        piezas.append(lib.box(f"espejo_{lado}", (0.07, 0.17, 0.44), (lado * 1.40, 2.50, 2.40), mats["plastico"],
-                              bevel=0.02))
-        for z in (2.24, 2.56):
-            piezas.append(lib.box(f"espejo_brazo_{lado}_{z}", (0.30, 0.03, 0.03), (lado * 1.26, 2.50, z),
-                                  mats["plastico"]))
-        piezas.append(lib.box(f"faldilla_{lado}", (0.62, 0.02, 0.5), (lado * 0.94, 8.14, 0.64), mats["goma"]))
-        piezas.append(lib.box(f"piloto_tractor_{lado}", (0.2, 0.03, 0.09), (lado * 0.5, 8.16, 0.95), mats["piloto"]))
-    faros(piezas, marcas, mats, 1.0, 0.335, 1.04, (0.30, 0.03, 0.20))
-
-    cabina = [(2.34, 0.85), (2.34, 2.00), (2.86, 2.93), (3.06, 2.98), (3.96, 2.98), (3.96, 0.85)]
-    piezas.append(lib.prism_x("cabina", cabina, -1.13, 1.13, pintura, bevel=0.07, segments=3))
-    piezas.append(luna_inclinada("parabrisas", (2.34, 2.00), (2.86, 2.93), 0.99, mats, 0.07, 0.92))
-    piezas += lunas_laterales("ventana", [(2.66, 2.03), (3.80, 2.03), (3.80, 2.76), (3.04, 2.76)], 1.13, mats)
-    piezas.append(lib.box("visera", (2.18, 0.40, 0.05), (0, 2.70, 2.985), mats["plastico"], bevel=0.02))
-
-    dormitorio = [(3.96, 0.85), (3.96, 2.94), (3.02, 2.97), (4.42, 3.84), (5.26, 3.88), (5.26, 0.85)]
-    piezas.append(lib.prism_x("dormitorio", dormitorio, -1.19, 1.19, pintura, bevel=0.09, segments=3))
-    piezas += lunas_laterales("ventana_dormitorio", [(4.36, 2.16), (4.96, 2.16), (4.96, 2.64), (4.36, 2.64)], 1.19,
-                              mats)
-    for indice in range(5):
-        piezas.append(lib.box(f"galibo_{indice}", (0.09, 0.04, 0.035), ((indice - 2) * 0.42, 3.30, 3.19),
-                              mats["ambar"]))
-    piezas.append(lib.cylinder("quinta_rueda", 0.5, 0.07, (0, 6.85, 1.13), (0, 0, 1), mats["chasis"], segments=20))
-    piezas.append(lib.box("travesano", (1.0, 0.12, 0.2), (0, 8.1, 0.93), mats["chasis"]))
-
-    ruedas = [eje("rueda_1", 1.30, mats, via=1.02), eje("rueda_2", 6.20, mats, via=0.92, doble=True),
-              eje("rueda_3", 7.50, mats, via=0.92, doble=True)]
-    remolque, ruedas_remolque, marcas_remolque = furgon(mats, 6.0, 10.4, "furgon", "franja_naranja", (14.2, 15.5),
-                                                       rotulo="RADIADORES CLAU")
-    lib.join("carroceria", piezas + remolque, origin=(0, 0, 0))
-    return ruedas + ruedas_remolque + marcas + marcas_remolque
-
-
-# --- Tractocamión de cabina avanzada -------------------------------------------
-
 def camion_cabina_avanzada(mats):
     pintura = mats["blanco"]
     piezas, marcas = [], []
@@ -366,12 +291,30 @@ def bus(mats):
 
 
 MODELOS = {
-    "camion-convencional": camion_convencional,
+    "camion-convencional": camion.construir,
     "camion-cabina-avanzada": camion_cabina_avanzada,
     "bus-interprovincial": bus,
 }
 
 
+LISOS = ("furgon_blanco", "franja_naranja", "franja_azul", "franja_blanca", "pintura_blanca", "vidrio", "cinta_roja", "cinta_blanca")
+
+
 def construir(nombre):
     lib.reset()
-    return MODELOS[nombre](materiales())
+    resultado = MODELOS[nombre](materiales())
+    mallas = [obj for obj in bpy.data.objects if obj.type == "MESH"]
+    horneadas = set()
+    for obj in mallas:
+        if obj.data.name in horneadas:
+            continue
+        horneadas.add(obj.data.name)
+        for capa in list(obj.data.uv_layers):  # ningún vehículo lleva texturas
+            obj.data.uv_layers.remove(capa)
+        rueda = obj.name.startswith("rueda_")
+        for otra in mallas:  # las ruedas giran: su sombra no puede depender de lo que tienen encima
+            otra.hide_render = rueda and otra is not obj
+        lib.hornear_oclusion([obj], 16, suelo=None if rueda else 0.0, lisos=LISOS)
+    for obj in mallas:
+        obj.hide_render = False
+    return resultado
