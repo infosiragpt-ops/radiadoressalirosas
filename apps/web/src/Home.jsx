@@ -88,9 +88,16 @@ function Families({ products, navigate }) {
   );
 }
 
-function Featured3D({ product, navigate }) {
+function Featured3D({ products, navigate }) {
   const [status, setStatus] = useState("loading");
-  if (!product?.media?.model) return null;
+  const [sku, setSku] = useState(FEATURED_3D_SKU);
+  // The featured radiator first, then every other part that has a 3D model.
+  const models = useMemo(
+    () => products.filter((item) => item.media?.model).sort((a, b) => (b.sku === FEATURED_3D_SKU) - (a.sku === FEATURED_3D_SKU)),
+    [products],
+  );
+  const product = models.find((item) => item.sku === sku) || models[0];
+  if (!product) return null;
   const [title] = product.name.split(" / ");
   const interactive = status !== "unavailable";
   return (
@@ -100,6 +107,22 @@ function Featured3D({ product, navigate }) {
           <ModelViewer url={product.media.model} label={title} onStatus={setStatus} />
         ) : (
           <img src={product.media.render} alt={title} loading="lazy" />
+        )}
+        {models.length > 1 && (
+          <div className="home-showcase-picker" role="group" aria-label="Elegir modelo 3D">
+            {models.map((item) => (
+              <button
+                key={item.sku}
+                type="button"
+                aria-pressed={item.sku === product.sku}
+                aria-label={item.name.split(" / ")[0]}
+                title={item.name.split(" / ")[0]}
+                onClick={() => setSku(item.sku)}
+              >
+                <img src={item.media.cover} alt="" loading="lazy" />
+              </button>
+            ))}
+          </div>
         )}
       </div>
       <div className="home-showcase-copy">
@@ -130,7 +153,6 @@ function Featured3D({ product, navigate }) {
 }
 
 export function HomePage({ products, navigate, onAdd }) {
-  const showcase = products.find((product) => product.sku === FEATURED_3D_SKU);
   const featured = useMemo(() => {
     const picks = products.filter((product) => product.featured);
     return (picks.length ? picks : products).slice(0, 8);
@@ -145,7 +167,7 @@ export function HomePage({ products, navigate, onAdd }) {
       <Hero navigate={navigate} />
       <div className="home-wrap">
         <Families products={products} navigate={navigate} />
-        <Featured3D product={showcase} navigate={navigate} />
+        <Featured3D products={products} navigate={navigate} />
         {featured.length > 0 && (
           <section className="home-section" aria-labelledby="home-featured">
             <div className="home-heading">

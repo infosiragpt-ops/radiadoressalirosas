@@ -35,6 +35,14 @@ try {
   await page.setViewportSize(phone);
   await page.screenshot({ path: join(screenshots, "inicio.png") });
 
+  // El bloque 3D del inicio deja elegir entre los radiadores que tienen modelo.
+  const picker = page.locator(".home-showcase-picker button");
+  assert.equal(await picker.count(), 5);
+  await picker.nth(1).click();
+  assert.equal(await picker.nth(1).getAttribute("aria-pressed"), "true");
+  assert.match(await page.locator(".home-specs").innerText(), /\d mm/i);
+  await picker.first().click();
+
   // Ficha con modelo 3D y fotos reales de la pieza.
   await page.locator(".home-showcase").getByText("Ver ficha y fotos").click();
   await page.locator(".product-view").first().waitFor();
@@ -46,6 +54,21 @@ try {
       return photo?.complete && photo.naturalWidth > 0;
     });
   }
+  await noOverflow(320);
+  await page.setViewportSize(phone);
+
+  // Un radiador del catálogo modelado a medida: foto, vista de estudio y plano acotado.
+  await page.goto(new URL("/producto/radiador-freightliner-argocy-1-194-x-0-668-x-0-05-bhtd5292/", page.url()).href);
+  await button("Medidas").waitFor();
+  assert.ok((await page.locator(".product-meta").innerText()).includes("1194 × 668 × 50 mm"));
+  for (const view of ["Foto del repuesto", "Vista de estudio", "Medidas"]) {
+    await button(view).click();
+    await page.waitForFunction(() => {
+      const image = document.querySelector(".product-gallery > img");
+      return image?.complete && image.naturalWidth > 0;
+    });
+  }
+  assert.match(await page.locator(".product-gallery > img").getAttribute("src"), /medidas\.webp$/);
   await noOverflow(320);
   await page.setViewportSize(phone);
 
