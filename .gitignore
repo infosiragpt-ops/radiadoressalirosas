@@ -12,3 +12,5 @@ apps/api/uploads/
 apps/api/.sessions/
 postgres-data/
 
+__pycache__/
+apps/web/blender/vistas/

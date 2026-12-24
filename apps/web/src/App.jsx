@@ -1,4 +1,7 @@
 import { CatalogPage, MobileNavigation } from "./Catalog.jsx";
+import { HomePage } from "./Home.jsx";
+import { ModelViewer } from "./Model3D.jsx";
+import { withMedia } from "./productMedia.js";
 import { Icon, Link, SmartImage, ProductCard, makeWhatsAppUrl, whatsappLink, PHONE } from "./shopUI.jsx";
 import { productFamilies, familyById, matchesSearch } from "./productFamilies.js";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -186,7 +189,18 @@ function useRoute() {
   return { route, pathname: new URL(route, window.location.origin).pathname, navigate };
 }
 
-function Header({ products, cartCount, navigate, catalog }) {
+const MAIN_NAVIGATION = [
+  ["/", "Inicio"],
+  ["/store/", "Productos"],
+  ["/nosotros/", "Nosotros"],
+  ["/contacto/", "Contacto"],
+];
+
+const inProducts = (path) =>
+  path === "/store/" || path.startsWith("/producto/") || path.startsWith("/categoria-producto/");
+const isCurrentSection = (to, path) => (to === "/store/" ? inProducts(path) : to === path);
+
+function Header({ products, cartCount, navigate, catalog, path }) {
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -264,15 +278,11 @@ function Header({ products, cartCount, navigate, catalog }) {
         </div>
 
         <nav className="desktop-nav" aria-label="Navegación principal">
-          <Link to="/" navigate={navigate}>
-            Catálogo
-          </Link>
-          <Link to="/nosotros/" navigate={navigate}>
-            Nosotros
-          </Link>
-          <Link to="/contacto/" navigate={navigate}>
-            Contacto
-          </Link>
+          {MAIN_NAVIGATION.map(([to, label]) => (
+            <Link key={to} to={to} navigate={navigate} aria-current={isCurrentSection(to, path) ? "page" : undefined}>
+              {label}
+            </Link>
+          ))}
         </nav>
 
         <div className="header-actions">
@@ -334,13 +344,14 @@ function Header({ products, cartCount, navigate, catalog }) {
           />
         )}
         <nav aria-label="Navegación móvil">
-          {[
-            ["/", "Catálogo"],
-            ["/nosotros/", "Nosotros"],
-            ["/contacto/", "Contacto"],
-            ["/my-account/", "Mi cuenta"],
-          ].map(([to, label]) => (
-            <Link key={to} to={to} navigate={navigate} onClick={closeAndNavigate}>
+          {[...MAIN_NAVIGATION, ["/my-account/", "Mi cuenta"]].map(([to, label]) => (
+            <Link
+              key={to}
+              to={to}
+              navigate={navigate}
+              onClick={closeAndNavigate}
+              aria-current={isCurrentSection(to, path) ? "page" : undefined}
+            >
               {label}
               <Icon name="chevron" size={19} />
             </Link>
@@ -438,6 +449,61 @@ function Breadcrumbs({ items, navigate }) {
   );
 }
 
+function ProductGallery({ product }) {
+  const { media } = product;
+  const [modelStatus, setModelStatus] = useState("loading");
+  const views = useMemo(() => {
+    if (!media) return [];
+    return [
+      ...(media.model && modelStatus !== "unavailable"
+        ? [{ id: "3d", label: "Modelo 3D", thumb: media.cover, model: media.model }]
+        : []),
+      ...media.photos.map((photo, index) => ({ id: `foto-${index}`, photo: true, ...photo })),
+      { id: "estudio", label: "Vista de estudio", thumb: media.cover, src: media.render, alt: product.name },
+    ];
+  }, [media, modelStatus, product.name]);
+  const [selected, setSelected] = useState("3d");
+  const badge = product.isNew && <span className="product-badge">Nuevo ingreso</span>;
+
+  if (!media) {
+    return (
+      <div className="product-gallery">
+        {badge}
+        <SmartImage src={product.image} fallback={productFallbackImage(product)} alt={product.name} />
+      </div>
+    );
+  }
+
+  const view = views.find((candidate) => candidate.id === selected) || views[0];
+  return (
+    <div className="product-media-set">
+      <div className="product-gallery has-views">
+        {badge}
+        {view.model ? (
+          <ModelViewer url={view.model} label={product.name} onStatus={setModelStatus} />
+        ) : (
+          <img key={view.id} className={view.photo ? "is-photo" : ""} src={view.src} alt={view.alt} />
+        )}
+      </div>
+      <div className="product-views" role="group" aria-label="Vistas del producto">
+        {views.map((candidate) => (
+          <button
+            key={candidate.id}
+            type="button"
+            className="product-view"
+            aria-pressed={candidate.id === view.id}
+            onClick={() => setSelected(candidate.id)}
+          >
+            <img src={candidate.thumb} alt="" loading="lazy" />
+            {candidate.model && <span className="product-view-badge">3D</span>}
+            <span>{candidate.label}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function ProductPage({ product, products, navigate, onAdd }) {
   const [quantity, setQuantity] = useState(1);
   const directSale =
@@ -450,7 +516,7 @@ function ProductPage({ product, products, navigate, onAdd }) {
           <h1>Producto no encontrado</h1>
           <p>El producto solicitado no está disponible o cambió de dirección.</p>
           <Link to="/store/" navigate={navigate} className="button button-primary">
-            Volver al catálogo
+            Volver a productos
           </Link>
         </div>
       </main>
@@ -474,14 +540,7 @@ function ProductPage({ product, products, navigate, onAdd }) {
         ]}
       />
       <section className="product-detail">
-        <div className="product-gallery">
-          {product.isNew && <span className="product-badge">Nuevo ingreso</span>}
-          <SmartImage
-            src={product.image}
-            fallback={productFallbackImage(product)}
-            alt={product.name}
-          />
-        </div>
+        <ProductGallery key={product.id} product={product} />
         <div className="product-summary">
           <Link
             to={`/store/?tipo=${family.id}`}
@@ -815,7 +874,7 @@ function CartPage({ cart, setCart, navigate }) {
         <div className="empty-state cart-empty">
           <Icon name="cart" size={44} />
           <h2>Tu carrito está vacío</h2>
-          <p>Explora el catálogo y encuentra el componente que necesita tu unidad.</p>
+          <p>Explora los productos y encuentra el componente que necesita tu unidad.</p>
           <Link to="/store/" navigate={navigate} className="button button-primary">
             Ver productos
           </Link>
@@ -1974,7 +2033,7 @@ function LoadingCatalog() {
   return (
     <main className="loading-screen">
       <div className="loading-mark" />
-      <p>Cargando catálogo especializado…</p>
+      <p>Cargando productos…</p>
     </main>
   );
 }
@@ -1984,7 +2043,7 @@ function NotFoundPage({ navigate }) {
     <main className="page-shell not-found">
       <span>404</span>
       <h1>Esta página no está disponible</h1>
-      <p>La dirección pudo cambiar. Puedes volver al inicio o explorar el catálogo.</p>
+      <p>La dirección pudo cambiar. Puedes volver al inicio o ver los productos.</p>
       <div>
         <Link to="/" navigate={navigate} className="button button-secondary">Ir al inicio</Link>
         <Link to="/store/" navigate={navigate} className="button button-primary">Ver productos</Link>
@@ -2006,11 +2065,11 @@ export function App() {
 
     loadProducts(controller.signal)
       .then((catalog) => {
-        if (active) setProducts(catalog);
+        if (active) setProducts(catalog.map(withMedia));
       })
       .catch((error) => {
         if (active && error?.name !== "AbortError") {
-          setProducts(FALLBACK_PRODUCTS.map(normalizeProduct));
+          setProducts(FALLBACK_PRODUCTS.map(normalizeProduct).map(withMedia));
         }
       })
       .finally(() => {
@@ -2079,7 +2138,9 @@ export function App() {
   if (isAdmin) return <AdminPage products={products} navigate={navigate} />;
 
   let page;
-  if (normalizedPath === "/" || normalizedPath === "/store/") {
+  if (normalizedPath === "/") {
+    page = <HomePage products={products} navigate={navigate} onAdd={addToCart} />;
+  } else if (normalizedPath === "/store/") {
     page = <CatalogPage route={route} products={products} navigate={navigate} onAdd={addToCart} />;
   } else if (normalizedPath.startsWith("/producto/")) {
     const slug = safeDecodePathSegment(normalizedPath.split("/")[2] || "");
@@ -2125,7 +2186,13 @@ export function App() {
 
   return (
     <div className="site">
-      <Header products={products} cartCount={cartCount} navigate={navigate} catalog={normalizedPath === "/" || normalizedPath === "/store/" || normalizedPath.startsWith("/categoria-producto/")} />
+      <Header
+        products={products}
+        cartCount={cartCount}
+        navigate={navigate}
+        path={normalizedPath}
+        catalog={normalizedPath === "/" || normalizedPath === "/store/" || normalizedPath.startsWith("/categoria-producto/")}
+      />
       {page}
       <Footer navigate={navigate} />
       <FloatingWhatsApp />

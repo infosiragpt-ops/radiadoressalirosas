@@ -17,6 +17,39 @@ try {
   const count = page.locator(".result-count");
   const button = (name) => page.getByRole("button", { name, exact: true });
   const tabs = page.getByRole("navigation", { name: "Accesos de la aplicación" });
+  const noOverflow = async (width) => {
+    await page.setViewportSize({ width, height: phone.height });
+    const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    assert.equal(scrollWidth, width, "Desbordamiento a " + width + " px");
+  };
+
+  // Inicio: portada, accesos por tipo, radiador destacado y productos.
+  await page.locator(".home-hero h1").waitFor();
+  assert.equal(await tabs.locator('[aria-current="page"]').innerText(), "Inicio");
+  await page.locator(".home .shop-grid article").first().waitFor();
+  assert.equal(await page.locator(".home-family").count(), 6);
+  assert.equal(await page.locator(".home .shop-grid article").count(), 8);
+  // Con o sin WebGL, la portada termina de cargar sin dejar la página rota.
+  await page.locator(".hero-3d.is-ready, .hero-3d.is-unavailable").waitFor();
+  for (const width of [320, 390, 768, 1366]) await noOverflow(width);
+  await page.setViewportSize(phone);
+  await page.screenshot({ path: join(screenshots, "inicio.png") });
+
+  // Ficha con modelo 3D y fotos reales de la pieza.
+  await page.locator(".home-showcase").getByText("Ver ficha y fotos").click();
+  await page.locator(".product-view").first().waitFor();
+  assert.ok((await page.locator(".product-meta").innerText()).includes("BHTB4763002"));
+  for (const view of ["Foto del radiador", "Foto del embalaje"]) {
+    await button(view).click();
+    await page.waitForFunction(() => {
+      const photo = document.querySelector(".product-gallery img.is-photo");
+      return photo?.complete && photo.naturalWidth > 0;
+    });
+  }
+  await noOverflow(320);
+  await page.setViewportSize(phone);
+
+  await tabs.getByText("Productos").click();
   await count.waitFor();
   assert.equal(await count.innerText(), "186 productos");
   assert.equal(await page.locator(".shop-grid article").count(), 24);
@@ -63,7 +96,7 @@ try {
   assert.equal(quote.origin + quote.pathname, "https://wa.me/51919475144");
   assert.ok(quote.searchParams.get("text").includes(code));
 
-  await tabs.getByText("Catálogo").click();
+  await tabs.getByText("Productos").click();
   for (const family of ["Llantas", "Aceites"]) {
     await button(family).click();
     assert.equal(await count.innerText(), "0 productos");
@@ -93,7 +126,7 @@ try {
   assert.match(await count.innerText(), /^[1-9]/);
   assert.ok((await page.locator(".shop-grid .product-category").allTextContents()).every(make => make === "Volvo"));
   assert.deepEqual(errors, []);
-  console.log("Catálogo, categorías, orden, marcas, búsqueda por código, cotización y navegación verificados en seis anchos.");
+  console.log("Inicio, ficha con fotos, productos, categorías, orden, marcas, búsqueda por código, cotización y navegación verificados en seis anchos.");
 } finally {
   await browser.close();
 }

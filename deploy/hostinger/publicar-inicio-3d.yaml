@@ -1,0 +1,51 @@
+services:
+  publicar:
+    image: alpine:3.22
+    restart: "no"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        if echo 'c9162fba5f36d8f0b32c9d1bac96b1b14d687c89b169e5bc29b783e820ac21bd  /site/index.html' | sha256sum -c - >/dev/null 2>&1; then
+          echo 'El inicio 3D ya está publicado.'
+          exit 0
+        fi
+        echo 'a08a3e86eb3eeb031bbee2aac6e42f66fdb47baadf5299f59e5a94bfbf58ad1b  /site/index.html' | sha256sum -c -
+        test -s /site/assets/original/products/5719-1-freightliner.jpg
+        test -s /site/data/catalog.json
+        test -s /site/categorias/llantas.webp
+        wget -q -O /tmp/inicio-3d.tgz 'https://raw.githubusercontent.com/infosiragpt-ops/radiadoressalirosas/main/deploy/hostinger/paquetes/inicio-3d-web.tgz'
+        echo '91416f5fbeb912530e16ed011a8dc7596be11478273d950b5629f2574fd1e875  /tmp/inicio-3d.tgz' | sha256sum -c -
+        mkdir -p /tmp/inicio-3d
+        tar -xzf /tmp/inicio-3d.tgz -C /tmp/inicio-3d
+        echo 'c9162fba5f36d8f0b32c9d1bac96b1b14d687c89b169e5bc29b783e820ac21bd  /tmp/inicio-3d/index.html' | sha256sum -c -
+        cp /site/index.html /respaldo/index-anterior.html
+        mv /tmp/inicio-3d/index.html /tmp/nuevo-index.html
+        cp -R /tmp/inicio-3d/. /site/
+        test -s /site/assets/index-DNyNx7Ro.js
+        test -s /site/assets/index-C_MDovZj.css
+        test -s /site/assets/base-D9-S2C4O.js
+        test -s /site/assets/portada-1jF9hET8.js
+        test -s /site/assets/visor-B6M1wE3P.js
+        test -s /site/assets/radiador-bhtb4763002-CDfsQKiR.glb
+        test -s /site/assets/camion-convencional--wtCtQrE.glb
+        test -s /site/portada-3d.webp
+        test -s /site/productos/bhtb4763002/render.webp
+        test -s /site/productos/bhtb4763002/foto-frontal.webp
+        cp /tmp/nuevo-index.html /site/.index-inicio-temporal
+        chmod 644 /site/.index-inicio-temporal
+        mv -f /site/.index-inicio-temporal /site/index.html
+        echo 'c9162fba5f36d8f0b32c9d1bac96b1b14d687c89b169e5bc29b783e820ac21bd  /site/index.html' | sha256sum -c -
+        echo 'Inicio 3D publicado.'
+    volumes:
+      - type: volume
+        source: web_actual
+        target: /site
+        volume:
+          nocopy: true
+          subpath: apps/web/dist/client
+      - respaldo:/respaldo
+volumes:
+  web_actual:
+    external: true
+    name: radiadores-clau_release
+  respaldo: {}

@@ -86,6 +86,12 @@ const iconPaths = {
     </>
   ),
   check: <path d="m5 12 4 4L19 6" />,
+  home: (
+    <>
+      <path d="m3 11 9-8 9 8" />
+      <path d="M5 9.5V20h5v-6h4v6h5V9.5" />
+    </>
+  ),
   dashboard: (
     <>
       <rect x="3" y="3" width="7" height="7" rx="1" />
