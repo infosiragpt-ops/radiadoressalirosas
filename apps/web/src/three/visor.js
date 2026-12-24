@@ -23,6 +23,7 @@ import {
 
 const FIELD_OF_VIEW = 24;
 const IDLE_BEFORE_SPIN = 2.2;
+const NOTCH = Math.PI / 10; // the turntable clicks every 18 degrees while it is dragged
 
 function floorShadow() {
   return canvasTexture(128, 128, (g, size) => {
@@ -36,7 +37,7 @@ function floorShadow() {
 }
 
 /** Turntable viewer: drag or use the arrow keys to turn the model; it spins slowly when idle. */
-export async function createViewer(container, url, { signal, reducedMotion = false } = {}) {
+export async function createViewer(container, url, { signal, reducedMotion = false, onNotch } = {}) {
   const model = await loadModel(url);
   if (signal?.aborted) return null;
 
@@ -95,7 +96,9 @@ export async function createViewer(container, url, { signal, reducedMotion = fal
   };
   const onMove = (event) => {
     if (!view.drag || view.drag.id !== event.pointerId) return;
+    const notch = Math.floor(view.yaw / NOTCH);
     view.yaw += (event.clientX - view.drag.x) * 0.011;
+    if (Math.floor(view.yaw / NOTCH) !== notch) onNotch?.();
     view.pitch = MathUtils.clamp(view.pitch + (event.clientY - view.drag.y) * 0.006, -0.55, 0.7);
     view.drag.x = event.clientX;
     view.drag.y = event.clientY;

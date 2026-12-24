@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { HeroScene, ModelViewer } from "./Model3D.jsx";
 import { FEATURED_3D_SKU } from "./productMedia.js";
 import { productFamilies } from "./productFamilies.js";
-import { Icon, Link, ProductCard, makeWhatsAppUrl } from "./shopUI.jsx";
+import { Icon, Link, ProductCard, SoundToggle, makeWhatsAppUrl } from "./shopUI.jsx";
+import { playHorn, soundSupported } from "./sonido/sonido.js";
 
 const byName = new Intl.Collator("es-PE", { sensitivity: "base" });
 
@@ -36,9 +37,14 @@ function HomeSearch({ navigate }) {
 }
 
 function Hero({ navigate }) {
+  const scene = useRef(null);
+  const honk = (options) => {
+    playHorn(options);
+    scene.current?.flash();
+  };
   return (
     <section className="home-hero" aria-labelledby="home-title">
-      <HeroScene />
+      <HeroScene ref={scene} onTruck={() => honk()} />
       <div className="home-hero-copy">
         <p className="home-kicker">Radiadores Clau S.A.C. · Lima, Perú</p>
         <h1 id="home-title">Radiadores para buses y camiones</h1>
@@ -57,6 +63,15 @@ function Hero({ navigate }) {
           </a>
         </div>
       </div>
+      {soundSupported && (
+        <div className="home-hero-sound">
+          <SoundToggle withText />
+          <button type="button" data-sound-control onClick={() => honk({ insist: true })}>
+            <Icon name="horn" size={19} strokeWidth={2} />
+            <span>Bocina</span>
+          </button>
+        </div>
+      )}
     </section>
   );
 }

@@ -33,7 +33,7 @@ def catalogo():
     return modelos
 
 
-def comprimir(destino, bits_posicion=14):
+def comprimir(destino, bits_posicion=14, bits_normal=10):
     """Meshopt deja cada GLB en la cuarta parte; el visor ya trae el descompresor.
 
     La compresión redondea las posiciones a una rejilla: con 14 bits el paso ronda
@@ -44,7 +44,7 @@ def comprimir(destino, bits_posicion=14):
         print("  sin npx: el modelo queda sin comprimir")
         return
     subprocess.run([npx, "--yes", COMPRESOR, "meshopt", str(destino), str(destino), "--level", "medium",
-                    "--quantize-position", str(bits_posicion)], check=True, stdout=subprocess.DEVNULL)
+                    "--quantize-position", str(bits_posicion), "--quantize-normal", str(bits_normal)], check=True, stdout=subprocess.DEVNULL)
 
 
 def medir_nucleo(nombre):
@@ -90,7 +90,7 @@ def main():
         destino = SALIDA / f"{nombre}.glb"
         lib.export_glb(destino)
         if not args.sin_comprimir:
-            comprimir(destino, 16 if nombre in radiadores.CATALOGO else 14)
+            comprimir(destino, *((16, 10) if nombre in radiadores.CATALOGO else (14, 8)))
         print(f"{nombre}: {triangulos} triángulos, {destino.stat().st_size / 1024:.0f} KiB")
         if args.vista:
             carpeta = Path(args.vistas)

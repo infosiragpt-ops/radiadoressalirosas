@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState } from "react";
+import { openRoad, playRatchet } from "./sonido/sonido.js";
 
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Mounts a three.js scene in a container. The 3D code loads on demand, apart from the catalog. */
 function useScene(create, dependency) {
   const holder = useRef(null);
+  const live = useRef(null);
   const [status, setStatus] = useState("loading");
 
   useEffect(() => {
@@ -19,6 +21,7 @@ function useScene(create, dependency) {
           return;
         }
         scene = created;
+        live.current = created;
         setStatus("ready");
       })
       .catch(() => {
@@ -26,24 +29,41 @@ function useScene(create, dependency) {
       });
     return () => {
       controller.abort();
+      live.current = null;
       scene?.dispose();
     };
   }, [dependency]);
 
-  return [holder, status];
+  return [holder, status, live];
 }
 
 const createHero = (container, options) =>
   import("./three/portada.js").then(({ createHero: create }) => create(container, options));
 
-export function HeroScene() {
-  const [holder, status] = useScene(createHero, "hero");
+/** `onTruck` runs when the visitor clicks the lead truck; the ref exposes `flash()` for its headlights. */
+export function HeroScene({ ref, onTruck }) {
+  const road = useRef(null);
+  const honk = useRef(onTruck);
+  honk.current = onTruck;
+  const [holder, status, scene] = useScene(
+    (container, options) => createHero(container, {
+      ...options,
+      onTraffic: (vehicle) => road.current?.traffic(vehicle),
+      onTruck: () => honk.current?.(),
+    }),
+    "hero",
+  );
+  useImperativeHandle(ref, () => ({ flash: () => scene.current?.flash() }), []);
+  useEffect(() => {
+    road.current = openRoad(holder.current);
+    return () => road.current.close();
+  }, []);
   return <div ref={holder} className={`hero-3d is-${status}`} aria-hidden="true" />;
 }
 
 export function ModelViewer({ url, label, onStatus }) {
   const [holder, status] = useScene(
-    (container, options) => import("./three/visor.js").then(({ createViewer }) => createViewer(container, url, options)),
+    (container, options) => import("./three/visor.js").then(({ createViewer }) => createViewer(container, url, { ...options, onNotch: playRatchet })),
     url,
   );
 

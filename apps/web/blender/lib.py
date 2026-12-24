@@ -6,10 +6,16 @@ exportar a glTF el frente queda en +Z y la altura en +Y.
 """
 
 import math
+import os
 
 import bmesh
 import bpy
 from mathutils import Matrix, Vector
+
+FUENTE = next((ruta for ruta in (
+    "/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+) if os.path.exists(ruta)), None)
 
 _MATERIALS = {}
 
@@ -378,6 +384,50 @@ def triangle_count():
     return total
 
 
+def hornear_oclusion(objetos, muestras=24, alcance=0.9, suelo=None, piso=0.18, lisos=()):
+    """Guarda en los vértices cuánta luz ambiente llega a cada rincón.
+
+    glTF multiplica el color por ese valor, así que bajos, ranuras y pasos de rueda se
+    oscurecen solos. `suelo` añade un plano temporal a esa altura mientras se calcula y
+    `piso` es la luz mínima que conserva un rincón cerrado. Las chapas grandes tienen vértices
+    solo en las esquinas y se oscurecerían enteras: sus materiales van en `lisos`.
+    """
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = muestras
+    mundo = scene.world or bpy.data.worlds.new("oclusion")
+    scene.world = mundo
+    mundo.light_settings.distance = alcance
+    apoyo = box("suelo_oclusion", (60, 60, 0.01), (0, 0, suelo - 0.005)) if suelo is not None else None
+    for obj in objetos:
+        me = obj.data
+        for previo in list(me.color_attributes):
+            me.color_attributes.remove(previo)
+        me.color_attributes.new(name="Color", type="FLOAT_COLOR", domain="POINT")
+        me.color_attributes.active_color_index = 0
+        me.color_attributes.render_color_index = 0
+        bpy.ops.object.select_all(action="DESELECT")
+        obj.select_set(True)
+        bpy.context.view_layer.objects.active = obj
+        bpy.ops.object.bake(type="AO", target="VERTEX_COLORS")
+        datos = me.color_attributes[0].data
+        valores = [0.0] * (len(datos) * 4)
+        datos.foreach_get("color", valores)
+        for i in range(0, len(valores), 4):
+            luz = piso + (1 - piso) * min(1.0, valores[i] * 1.12)
+            valores[i] = valores[i + 1] = valores[i + 2] = luz
+            valores[i + 3] = 1.0
+        claros = {k for k, mat in enumerate(me.materials) if mat and mat.name in lisos}
+        for cara in me.polygons:
+            if cara.material_index in claros:
+                for v in cara.vertices:
+                    valores[v * 4:v * 4 + 3] = [max(0.94, valores[v * 4])] * 3
+        datos.foreach_set("color", valores)
+    if apoyo:
+        remove([apoyo])
+
+
 def export_glb(path):
     bpy.ops.export_scene.gltf(
         filepath=str(path),
@@ -389,4 +439,5 @@ def export_glb(path):
         export_animations=False,
         export_tangents=False,
         export_image_format="AUTO",
+        export_vertex_color="ACTIVE",
     )

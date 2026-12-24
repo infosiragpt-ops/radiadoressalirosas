@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { formatPrice, productFallbackImage } from "./data.js";
 import { cardTitle } from "./productFamilies.js";
+import { soundState, soundSupported, subscribeSound, turnSoundOff, turnSoundOn } from "./sonido/sonido.js";
 
 export const PHONE = "+51919475144";
 export const whatsappLink = (message) =>
@@ -46,6 +47,27 @@ const iconPaths = {
     <>
       <path d="M20.5 11.7a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.3-4.7a8.5 8.5 0 1 1 16.2-4.1Z" />
       <path d="M8.2 7.5c.2-.4.4-.4.7-.4h.4c.2 0 .4 0 .5.4l.8 2c.1.3.1.5-.1.7l-.6.8c-.2.2-.1.4 0 .6.7 1.2 1.7 2.1 2.9 2.7.2.1.4.1.6-.1l.9-1.1c.2-.2.4-.3.7-.2l2 .9c.3.1.4.3.4.5 0 .3-.2 1.6-1.1 2.2-.8.6-1.8.7-2.4.5-.5-.1-1.3-.3-2.3-.7-2.2-.9-3.7-3-3.8-3.2-.2-.2-1.3-1.8-1.3-3.4 0-1.1.5-1.8.7-2.2Z" />
+    </>
+  ),
+  sound: (
+    <>
+      <path d="M11 5 6.5 9H3v6h3.5l4.5 4Z" />
+      <path d="M15 9a4 4 0 0 1 0 6" />
+      <path d="M17.8 6.2a8 8 0 0 1 0 11.6" />
+    </>
+  ),
+  soundOff: (
+    <>
+      <path d="M11 5 6.5 9H3v6h3.5l4.5 4Z" />
+      <path d="m16 9.5 5 5" />
+      <path d="m21 9.5-5 5" />
+    </>
+  ),
+  horn: (
+    <>
+      <path d="M3 10.2h3l11-5v13.6l-11-5H3Z" />
+      <path d="M7 14v4.5h3v-3.3" />
+      <path d="M20 9.5a4 4 0 0 1 0 5" />
     </>
   ),
   phone: (
@@ -248,5 +270,27 @@ export function ProductCard({ product, navigate, onAdd }) {
         </div>
       </div>
     </article>
+  );
+}
+
+/** Mutes or starts the site's sound. The label always says what the button will do. */
+export function SoundToggle({ className, withText = false }) {
+  const state = useSyncExternalStore(subscribeSound, soundState);
+  if (!soundSupported) return null;
+  const playing = state === "on";
+  const label = playing ? "Silenciar" : "Activar sonido";
+  return (
+    <button
+      type="button"
+      className={className}
+      data-sound-control
+      data-sound={state}
+      aria-label={withText ? undefined : label}
+      title={withText ? undefined : label}
+      onClick={() => (playing ? turnSoundOff() : turnSoundOn())}
+    >
+      <Icon name={playing ? "sound" : "soundOff"} size={withText ? 19 : 24} strokeWidth={2} />
+      {withText && <span>{label}</span>}
+    </button>
   );
 }
