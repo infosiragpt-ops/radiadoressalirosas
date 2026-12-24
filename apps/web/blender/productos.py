@@ -38,7 +38,7 @@ def leer_tanque(texto):
         pieza = {"tipo": partes[0], "numeros": []}
         for parte in partes[1:]:
             if parte in COLORES or parte in ("abierta", "brida", "negro", "blanco"):
-                pieza.setdefault("color", parte)
+                pieza["tapa" if "color" in pieza else "color"] = parte
             elif parte in ("frente", "fuera", "arriba", "abajo", "diagonal"):
                 pieza["hacia"] = parte
             elif re.fullmatch(r"[rlo]-?[\d.]+", parte):
@@ -419,8 +419,9 @@ class Tanque:
     def pieza_vaso(self, p):
         """Vaso de expansión montado a lo largo del tanque."""
         u, medio = self.u_de(p), p.get("l", 0.4) / 2
-        color = {"negro": "plastico", "blanco": "natural"}.get(p.get("color"), "plastico")
         L, g = self.lado, float(self.g(u))
+        if p.get("color") == "blanco":
+            return self._vaso_de_dos_tonos(p, u, medio, g)
         w0, w1, h = g + 0.004, g + 0.125, self.fondo * 0.5 + 0.026
         a, b = np.array(L.p(u - medio, w0, 0)), np.array(L.p(u + medio, w1, 0))
         centro, tamano = (a + b) / 2, np.abs(b - a)
@@ -430,15 +431,36 @@ class Tanque:
         eje = np.array(L.d(0, 1))
         campo = sdf.union(campo, sdf.cilindro(tuple(cuello), tuple(cuello + eje * 0.048), 0.027, 0.002), k=0.012)
         bajo, alto = centro - tamano / 2 - 0.06, centro + tamano / 2 + 0.06
-        partes = [sdf.malla(p["nombre"], campo, bajo, alto, 0.0045, self.mats[color], triangulos=2600)]
+        partes = [sdf.malla(p["nombre"], campo, bajo, alto, 0.0045, self.material, triangulos=2600)]
         partes.append(L.caja(p["nombre"] + "_costura", (u - medio - 0.003, u + medio + 0.003), ((w0 + w1) / 2 - 0.0025, (w0 + w1) / 2 + 0.0025),
-                             (-h - 0.003, h + 0.003), self.mats[color], bevel=0.001))
+                             (-h - 0.003, h + 0.003), self.material, bevel=0.001))
         punta = cuello + eje * 0.052
-        tono = "azul" if color == "natural" else "negra"
         partes.append(lib.lathe(p["nombre"] + "_tapa", [(0.030, -0.020), (0.036, -0.018), (0.037, 0.004), (0.033, 0.010), (0.0, 0.011)], tuple(punta), tuple(eje),
-                                self.mats["tapa_" + tono], segments=14, sharp=20))
+                                self.mats["tapa_negra"], segments=14, sharp=20))
         for uu in (u - medio * 0.7, u + medio * 0.7):
             partes.append(L.caja(f"{p['nombre']}_pata_{uu:.2f}", (uu - 0.016, uu + 0.016), (g - 0.006, w0 + 0.012), (-0.014, 0.014), self.material, bevel=0.003))
+        return partes
+
+    def _vaso_de_dos_tonos(self, p, u, medio, g):
+        """Vaso MAN sobre el tanque superior: embudo negro con canales y cubierta clara con lóbulos."""
+        L, negro, claro = self.lado, self.mats["plastico"], self.mats["natural"]
+        z = lambda w: L.borde + g + w  # noqa: E731
+        h, nombre = 0.056, p["nombre"]
+        contorno = [(u - medio * 0.70, z(-0.006)), (u + medio * 0.70, z(-0.006)), (u + medio * 0.74, z(0.045)), (u + medio * 0.95, z(0.100)),
+                    (u - medio * 0.95, z(0.100)), (u - medio * 0.74, z(0.045))]
+        embudo = sdf.inter(sdf.poligono(contorno, (0, 2), 0.006), lambda q: np.abs(q[..., 1]) - 0.030, k=0.010)
+        canales = [sdf.caja((u + medio * f, 0, z(0.056)), (medio * 0.27, 2 * h - 0.012, 0.100), 0.014) for f in (-0.51, -0.17, 0.17, 0.51)]
+        campo = sdf.union(embudo, *canales, k=0.006)
+        partes = [sdf.malla(nombre + "_embudo", campo, (u - medio, -h, z(-0.010)), (u + medio, h, z(0.112)), 0.0042, negro, triangulos=3600)]
+        base = sdf.caja((u, 0, z(0.122)), (2 * medio, 2 * h, 0.046), 0.013)
+        lobulos = [sdf.caja((u + medio * f, 0, z(0.143)), (medio * 0.24, 2 * h - 0.014, 0.050), 0.013) for f in (-0.78, -0.47, -0.16, 0.16, 0.47, 0.78)]
+        campo, cuello, eje = sdf.union(base, *lobulos, k=0.007), np.array((u - medio * 0.93, 0, z(0.138))), np.array((-0.45, 0, 0.893))
+        if p.get("tapa"):
+            campo = sdf.union(campo, sdf.cilindro(tuple(cuello - eje * 0.02), tuple(cuello + eje * 0.026), 0.024, 0.002), k=0.008)
+            partes.append(lib.lathe(nombre + "_tapa", [(0.027, 0.012), (0.034, 0.014), (0.034, 0.042), (0.028, 0.048), (0.0, 0.049)], tuple(cuello), tuple(eje),
+                                    self.mats["tapa_" + p["tapa"]], segments=9, sharp=20))
+        partes.append(sdf.malla(nombre, campo, (u - medio - 0.03, -h - 0.006, z(0.092)), (u + medio + 0.006, h + 0.006, z(0.176)), 0.0036, claro, triangulos=6000))
+        partes.append(lib.box(nombre + "_costura", (2 * medio + 0.012, 2 * h + 0.010, 0.006), (u, 0, z(0.102)), claro, bevel=0.0015, segments=1))
         return partes
 
     def pieza_vaso_lateral(self, p):

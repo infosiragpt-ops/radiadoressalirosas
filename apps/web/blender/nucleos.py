@@ -14,7 +14,7 @@ import radiadores
 
 COLORES = {
     "azul": (0.02, 0.30, 0.82), "celeste": (0.10, 0.52, 0.86), "roja": (0.78, 0.05, 0.04), "negra": (0.045, 0.047, 0.052),
-    "blanca": (0.82, 0.83, 0.82), "gris": (0.05, 0.20, 0.29), "verde": (0.03, 0.36, 0.10), "amarilla": (0.88, 0.55, 0.02),
+    "blanca": (0.42, 0.43, 0.43), "gris": (0.05, 0.20, 0.29), "verde": (0.03, 0.36, 0.10), "amarilla": (0.88, 0.55, 0.02),
 }
 
 
@@ -39,7 +39,7 @@ def materiales():
         "teal": lib.material("pintura_turquesa", (0.02, 0.30, 0.33), roughness=0.4),
         "verde_motor": lib.material("pintura_verde", (0.03, 0.26, 0.13), roughness=0.4),
         "blanco": lib.material("plastico_blanco", (0.80, 0.80, 0.77), roughness=0.4),
-        "natural": lib.material("plastico_natural", (0.74, 0.74, 0.66), roughness=0.36),
+        "natural": lib.material("plastico_natural", (0.40, 0.41, 0.385), roughness=0.36),
     })
     return mats
 

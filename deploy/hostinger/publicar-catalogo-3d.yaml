@@ -1,0 +1,52 @@
+services:
+  publicar:
+    image: alpine:3.22
+    restart: "no"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        if echo 'e6e7c027926cac5e501bb8f21820bd05b255fb87756829ca774d5c01d520bef9  /site/index.html' | sha256sum -c - >/dev/null 2>&1; then
+          echo 'El catálogo en 3D ya está publicado.'
+          exit 0
+        fi
+        echo 'b2f37b5a0c961db31085c8ccd1f0cdcf32627bf4923593b77ca10d99834c57a6  /site/index.html' | sha256sum -c -
+        test -s /site/assets/original/products/5719-1-freightliner.jpg
+        test -s /site/data/catalog.json
+        test -s /site/assets/intercooler-BekRVZcB.glb
+        test -s /site/assets/radiador-21146403-DJKxo_Y-.glb
+        test -s /site/assets/radiador-3a058080003-fhcndb9L.glb
+        test -s /site/assets/radiador-81061016515-EHareOuq.glb
+        test -s /site/assets/radiador-bhtb4763002-CDfsQKiR.glb
+        test -s /site/assets/radiador-bhtd5292-BNHWvSle.glb
+        test -s /site/assets/radiador-flujo-cruzado-B-VZXwAk.glb
+        wget -q -O /tmp/paquete.tgz 'https://raw.githubusercontent.com/infosiragpt-ops/radiadoressalirosas/main/deploy/hostinger/paquetes/catalogo-3d-web.tgz'
+        echo '330c37d0e72a7f3e1e34d8980748c3af11d3f55721f3b867ed413f0cb956b0ad  /tmp/paquete.tgz' | sha256sum -c -
+        mkdir -p /tmp/paquete
+        tar -xzf /tmp/paquete.tgz -C /tmp/paquete
+        echo 'e6e7c027926cac5e501bb8f21820bd05b255fb87756829ca774d5c01d520bef9  /tmp/paquete/index.html' | sha256sum -c -
+        mv /tmp/paquete/index.html /tmp/nuevo-index.html
+        mv /tmp/paquete/SUMAS /tmp/SUMAS
+        cp /site/index.html /respaldo/index-anterior.html
+        test -e /respaldo/portada-3d-movil.webp || cp /site/portada-3d-movil.webp /respaldo/portada-3d-movil.webp
+        test -e /respaldo/portada-3d.webp || cp /site/portada-3d.webp /respaldo/portada-3d.webp
+        cp -R /tmp/paquete/. /site/
+        cd /site
+        sha256sum -c -s /tmp/SUMAS
+        cp /tmp/nuevo-index.html /site/.index-temporal
+        chmod 644 /site/.index-temporal
+        mv -f /site/.index-temporal /site/index.html
+        echo 'e6e7c027926cac5e501bb8f21820bd05b255fb87756829ca774d5c01d520bef9  /site/index.html' | sha256sum -c -
+        echo 'Catálogo en 3D publicado.'
+    volumes:
+      - type: volume
+        source: web_actual
+        target: /site
+        volume:
+          nocopy: true
+          subpath: apps/web/dist/client
+      - respaldo:/respaldo
+volumes:
+  web_actual:
+    external: true
+    name: radiadores-clau_release
+  respaldo: {}

@@ -9,6 +9,7 @@ volumen sin tocar la base de datos, las imágenes del inventario ni la API.
 | `publicar-catalogo-movil.yaml` | Catálogo móvil por tipo de producto |
 | `publicar-inicio-3d.yaml` | Inicio con escena 3D, ficha con modelo 3D y menú "Productos" |
 | `publicar-radiadores-a-medida.yaml` | Cuatro radiadores modelados a medida, vista "Medidas" y selector 3D en el inicio |
+| `publicar-catalogo-3d.yaml` | Camión nuevo, sonido y modelo 3D de todo el catálogo |
 
 ## Cómo se ejecuta
 
@@ -39,5 +40,7 @@ compilación y las carpetas o imágenes añadidas a `public/`. Se empaqueta de f
     tar --sort=name --owner=0 --group=0 --numeric-owner --mtime='2026-12-24 00:00:00Z' -czf paquete.tgz -C carpeta .
 
 Cada tarea descarga su paquete de `paquetes/` y lleva dentro las sumas que verifica:
-`inicio-3d-web.tgz` es el de `publicar-inicio-3d.yaml` y `radiadores-a-medida-web.tgz`, el de
-`publicar-radiadores-a-medida.yaml`.
+`inicio-3d-web.tgz` es el de `publicar-inicio-3d.yaml`; `radiadores-a-medida-web.tgz`, el de
+`publicar-radiadores-a-medida.yaml`, y `catalogo-3d-web.tgz`, el de `publicar-catalogo-3d.yaml`. Este
+último trae además `SUMAS`, la lista SHA-256 de cada archivo, que la tarea comprueba ya copiada en el
+servidor antes de activar el `index.html`.
